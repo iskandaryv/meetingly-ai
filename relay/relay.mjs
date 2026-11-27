@@ -4,7 +4,7 @@
 //
 // Endpoints
 //   GET  /health                      liveness, version, models, plan limits
-//   GET  /v1/usage                    today's usage and limits for the calling account
+//   GET  /v1/usage                    today's usage and limits for the calling account (Free's answers: this week's)
 //   POST /v1/chat/completions         OpenAI-compatible, streamed or not, forwarded to the upstream gateway
 //   GET  /v1/listen  (WebSocket)      Deepgram live transcription, bidirectional passthrough
 //
@@ -25,7 +25,7 @@ import { WebSocket, WebSocketServer } from "ws"
 import { Accounts } from "./accounts.mjs"
 import { ReplyWatcher } from "./answers.mjs"
 import { modelConfig, modelsFor, upstreamFor } from "./models.mjs"
-import { chargeFor, checkBudget, GUEST_UNTIL, IP_ANSWERS_PER_DAY, PAID, planName, PLANS, taskAllowed, taskSpec } from "./plans.mjs"
+import { chargeFor, checkBudget, GUEST_UNTIL, IP_ANSWERS_PER_DAY, PAID, planName, PLANS, taskAllowed, taskSpec, WEEKLY } from "./plans.mjs"
 import { Quotas } from "./quotas.mjs"
 import { clientLifetime } from "./client-lifetime.mjs"
 
@@ -194,7 +194,11 @@ async function identify(req, ip, url) {
 async function usage(req, res, ip) {
   const who = await identify(req, ip, null)
   if (who.error) return json(res, who.error.status, { error: who.error })
-  json(res, 200, { plan: who.plan, limits: PLANS[who.plan], used: quotas.used(who.key), resetAt: quotas.resetAt() })
+  // Free's answers are weekly: the answer numbers are this week's, and answersPer / answersResetAt say so (app 1.3.2).
+  const weekly = WEEKLY[who.plan]
+  const limits = { ...PLANS[who.plan], ...(weekly ? { answers: weekly.answers } : {}) }
+  const used = { ...quotas.used(who.key), ...(weekly ? { answers: quotas.usedWeek(who.key).answers } : {}) }
+  json(res, 200, { plan: who.plan, limits, used, resetAt: quotas.resetAt(), ...(weekly ? { answersPer: "week", answersResetAt: quotas.weekResetAt() } : {}) })
 }
 
 async function chatCompletions(req, res, ip) {
@@ -227,8 +231,8 @@ async function chatCompletions(req, res, ip) {
   if (!quotas.allowKey(who.key, plan.rpm)) return limited(res, "rate_limit", "Too many requests at once. Slow down a little.", who.plan, {}, who.key)
   if (used.requests >= REQUESTS_PER_DAY) return limited(res, "daily_limit", "Today's usage limit is reached. It resets at midnight UTC.", who.plan, {}, who.key)
   if (quotas.inFlight(who.key) >= plan.concurrent) return limited(res, "busy", "Another request is still running. Try again in a moment.", who.plan, {}, who.key)
-  const over = checkBudget(who.plan, used, task)
-  if (over) return limited(res, over.code, over.message, who.plan, { limit: over.limit, hours: over.hours }, who.key)
+  const over = checkBudget(who.plan, used, task, quotas.usedWeek(who.key))
+  if (over) return limited(res, over.code, over.message, who.plan, { limit: over.limit, hours: over.hours, ...(over.code === "week_answers_limit" ? { resetAt: quotas.weekResetAt() } : {}) }, who.key)
   if (spec.bucket === "answers" && !PAID.has(who.plan) && quotas.used(`ipa:${ip}`).answers >= IP_ANSWERS_PER_DAY) {
     return limited(res, "network_limit", "Too many free answers from this network today. It resets at midnight UTC.", who.plan, {}, who.key)
   }
@@ -303,6 +307,7 @@ async function chatCompletions(req, res, ip) {
     if (upstreamOk && watcher) {
       const field = chargeFor(task, watcher.verdict())
       if (field) quotas.add(who.key, field)
+      if (field === "answers") quotas.addWeek(who.key, "answers")
       if (field === "answers" && !PAID.has(who.plan)) quotas.add(`ipa:${ip}`, "answers")
       quotas.add(who.key, "tokens", watcher.tokens())
     }

@@ -144,3 +144,28 @@ test("failed completed-day delivery survives restart and is cleared only after a
     assert.equal(JSON.parse(fs.readFileSync(file))["2026-10-04"],undefined)
   } finally { clearInterval(q.timer);if(restored)clearInterval(restored.timer);fs.rmSync(dir,{recursive:true,force:true}) }
 })
+
+test("weekly counters: Monday 00:00 UTC weeks, kept across restarts, reset the next Monday", async () => {
+  const { Quotas } = await import("./quotas.mjs")
+  const os = await import("node:os")
+  const fsm = await import("node:fs")
+  const pathm = await import("node:path")
+  const file = pathm.join(fsm.mkdtempSync(pathm.join(os.tmpdir(), "q-")), "usage.json")
+  let t = Date.parse("2026-11-26T15:00:00Z") // a Thursday
+  const q = new Quotas({ file, requestsPerMinutePerIp: 100, now: () => t })
+  assert.equal(q.weekKey(), "2026-11-23")
+  assert.equal(q.weekResetAt(), "2026-11-30T00:00:00.000Z")
+  q.addWeek("u:a", "answers")
+  q.addWeek("u:a", "answers", 2)
+  assert.equal(q.usedWeek("u:a").answers, 3)
+  assert.equal(q.usedWeek("u:b").answers, 0)
+  q.persist()
+  clearInterval(q.timer)
+  t = Date.parse("2026-11-29T23:59:00Z") // Sunday night: same week, after a restart
+  const q2 = new Quotas({ file, requestsPerMinutePerIp: 100, now: () => t })
+  assert.equal(q2.usedWeek("u:a").answers, 3)
+  t = Date.parse("2026-11-30T00:00:01Z") // Monday: a new week
+  assert.equal(q2.usedWeek("u:a").answers, 0)
+  assert.equal(q2.weekKey(), "2026-11-30")
+  clearInterval(q2.timer)
+})

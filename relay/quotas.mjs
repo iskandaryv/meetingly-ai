@@ -19,6 +19,9 @@ export class Quotas {
     this.keyHits = new Map() // account key -> timestamps within the last minute
     this.flight = new Map() // key -> requests in progress
     this.days = this.load()
+    // Weekly counters (Free's answers): { week: "<its Monday, YYYY-MM-DD>", keys: { key: { answers } } }, own file.
+    this.weekFile = file ? file.replace(/(\.json)?$/, "-week.json") : null
+    this.week = this.loadWeek()
     this.delivering = new Set()
     this.retryAt = new Map()
     this.timer = setInterval(() => this.flush(), 60_000)
@@ -54,6 +57,48 @@ export class Quotas {
     const bucket = this.days[this.dayKey()]
     const e = bucket?.[key]
     return Object.fromEntries(FIELDS.map((f) => [f, e?.[f] ?? 0]))
+  }
+
+  /** This week's counters for a key (Monday 00:00 UTC to the next). */
+  usedWeek(key) {
+    this.rollWeek()
+    return { answers: this.week.keys[key]?.answers ?? 0 }
+  }
+
+  addWeek(key, field, amount = 1) {
+    if (!(amount > 0)) return
+    this.rollWeek()
+    const e = (this.week.keys[key] ??= {})
+    e[field] = (e[field] ?? 0) + amount
+  }
+
+  /** The Monday (UTC) the current week started on, as YYYY-MM-DD. */
+  weekKey() {
+    const d = new Date(this.now())
+    const back = (d.getUTCDay() + 6) % 7
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10)
+  }
+
+  /** When this week's counters reset (next Monday 00:00 UTC). */
+  weekResetAt() {
+    return new Date(Date.parse(`${this.weekKey()}T00:00:00Z`) + 7 * 86_400_000).toISOString()
+  }
+
+  rollWeek() {
+    const week = this.weekKey()
+    if (this.week.week !== week) this.week = { week, keys: {} }
+  }
+
+  loadWeek() {
+    try {
+      if (this.weekFile && fs.existsSync(this.weekFile)) {
+        const data = JSON.parse(fs.readFileSync(this.weekFile, "utf8"))
+        if (data && typeof data.week === "string" && data.keys && typeof data.keys === "object") return data
+      }
+    } catch (err) {
+      console.warn("[quotas] could not read weekly usage file:", err.message)
+    }
+    return { week: this.weekKey(), keys: {} }
   }
 
   /** A request refused by a limit (answers_limit, rate_limit, …), for the owner's abuse view. */
@@ -157,6 +202,11 @@ export class Quotas {
       const tmp = `${this.file}.tmp`
       fs.writeFileSync(tmp, JSON.stringify(this.days), { mode: 0o600 })
       fs.renameSync(tmp, this.file)
+      if (this.weekFile) {
+        this.rollWeek()
+        fs.writeFileSync(`${this.weekFile}.tmp`, JSON.stringify(this.week), { mode: 0o600 })
+        fs.renameSync(`${this.weekFile}.tmp`, this.weekFile)
+      }
     } catch (err) {
       console.warn("[quotas] could not write usage file:", err.message)
     }

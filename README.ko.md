@@ -8,7 +8,7 @@
 
 **질문이 끝나기도 전에 답을.**
 
-Meetingly는 Windows, macOS, Linux에서 채용 면접과 실시간 회의에 사용할 수 있는 무료 오픈 소스 AI 도우미입니다. Zoom, Google Meet, Microsoft Teams 또는 다른 통화를 듣고, 내 컴퓨터에서 전사한 뒤 질문이 나오면 즉시 화면에 답을 표시합니다. 무료 플랜(하루 50개 답변, 카드 불필요)을 사용하거나, 직접 OpenAI, OpenRouter 또는 Ollama 키를 가져오세요. Cluely, Interview Coder, Final Round AI, LockedIn AI, Parakeet AI의 무료 대안입니다.
+Meetingly는 Windows, macOS, Linux에서 취업 면접과 실시간 회의를 지원하는 무료 오픈 소스 AI 어시스턴트입니다. Zoom, Google Meet, Microsoft Teams를 비롯한 모든 통화의 음성을 듣고 사용자 컴퓨터에서 직접 텍스트로 변환하며, 질문이 나오면 즉시 화면에 답변을 표시합니다. 무료 요금제(주 50회 답변, 카드 불필요)를 이용하거나 본인의 OpenAI, OpenRouter 또는 Ollama 키를 사용할 수 있습니다. Cluely, Interview Coder, Final Round AI, LockedIn AI, Parakeet AI를 대체하는 무료 도구입니다.
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b></p>
 
@@ -58,12 +58,12 @@ Meetingly는 Windows, macOS, Linux에서 채용 면접과 실시간 회의에 �
 
 ## 사용하는 두 가지 방법
 
-**무료 계정.** 패널에서 *Sign up free*를 클릭하세요. 카드 없이 하루 50개의 AI 답변을 제공합니다. 지침(이력서, 직무 설명), 설정, 회의 보고서는 [웹 대시보드](https://account.meetinglyai.com)에 저장되고 모든 컴퓨터와 동기화됩니다.
+**무료 계정.** 패널에서 *Sign up free*를 클릭하세요. 카드 없이 매주 AI 답변 50회를 이용할 수 있습니다. Instructions(이력서, 직무 설명), 설정, 회의 보고서는 [웹 대시보드](https://account.meetinglyai.com)에 저장되며 모든 컴퓨터에 동기화됩니다.
 
 | | 무료 | Lite | Pro |
 |---|---|---|---|
-| 가격 | $0 | 월 $9.99, 7일 무료 | 월 $19.99 |
-| 답변 | 하루 50회 | 하루 150회 | 하루 300회 |
+| 가격 | $0 | $9.99 / 월 | $19.99 / 월 |
+| 답변 | 주 50회 | 일 150회 | 일 300회 |
 | 자동 답변 (질문을 받으면 바로 답변) | — (답변 누르기) | 포함 | 포함 |
 | 화면 분석 | 하루 3회 | 하루 15회 | 하루 50회 |
 | 실시간 제안 | 하루 약 30분 | 하루 약 2시간 | 하루 약 4시간 |
@@ -88,7 +88,7 @@ Meetingly는 Windows, macOS, Linux에서 채용 면접과 실시간 회의에 �
 | | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | 가격 | **무료**, Lite 월 $9.99, Pro 월 $19.99 | 무료 플랜, Pro 월 $19.99 | 자체 키 사용 시 무료, Pro 월 $15부터, 평생 이용권 $120 | 월 $299 또는 평생 이용권 $799 | Pro 월 $25부터 | 월 $54.99 또는 3개월마다 청구 시 월 $39.99 | 월 €129.90 또는 크레딧 |
-| 직접 키 없이 무료 AI 답변 | **매일 하루 50개** | "Limited AI responses" | — | 없음: AI에는 구독 필요 | 없음: 라이브 세션에는 Pro 필요 | — | 10분 세션 1회 |
+| 자체 키 없이 이용 가능한 무료 AI 답변 | **주 50회** | "제한된 AI 응답" | — | 없음: AI를 사용하려면 구독 필요 | 없음: 실시간 세션에는 Pro 필요 | — | 10분 세션 1회 |
 | 화면 공유에서 숨김 | **모든 플랜; OS 및 캡처 방식 제한 적용** | Pro + Undetectability만, $149.99 / 월 | 모든 플랜 | 모든 플랜 | Pro | — | 유료 플랜 |
 | Linux | **AppImage 및 .deb** | — | .deb | — | — | — | Chrome에서만 |
 | 오픈 소스 | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
@@ -153,7 +153,7 @@ docs/     images for this page
 
 ### Meetingly는 무료인가요?
 
-예. 무료 플랜은 카드 없이 컴퓨터 1대에서 하루 50개의 AI 답변을 제공합니다. 직접 API 키를 사용하면 Meetingly 제한이 전혀 없습니다. 코드는 Apache-2.0으로 오픈 소스입니다.
+네. 무료 요금제는 카드 없이 컴퓨터 한 대에서 매주 AI 답변 50회를 제공합니다. 자체 API 키를 사용하면 Meetingly의 제한이 전혀 없습니다. 코드는 Apache-2.0에 따라 오픈 소스로 공개됩니다.
 
 ### Meetingly는 Cluely의 대안인가요?
 

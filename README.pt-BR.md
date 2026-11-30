@@ -8,7 +8,7 @@
 
 **A resposta, enquanto ainda estão perguntando.**
 
-Meetingly é um assistente de IA gratuito e open-source para entrevistas de emprego e reuniões ao vivo no Windows, macOS e Linux. Ele escuta Zoom, Google Meet, Microsoft Teams ou qualquer outra chamada, transcreve no seu próprio computador e mostra a resposta na tela no momento em que uma pergunta é feita. Use o plano gratuito (50 respostas por dia, sem cartão) ou traga sua própria chave OpenAI, OpenRouter ou Ollama. Uma alternativa gratuita ao Cluely, Interview Coder, Final Round AI, LockedIn AI e Parakeet AI.
+Meetingly é um assistente de IA gratuito e de código aberto para entrevistas de emprego e reuniões ao vivo no Windows, macOS e Linux. Ele ouve o Zoom, Google Meet, Microsoft Teams ou qualquer outra chamada, faz a transcrição no seu próprio computador e exibe a resposta na tela assim que uma pergunta é feita. Use o plano gratuito (50 respostas por semana, sem cartão) ou utilize sua própria chave da OpenAI, OpenRouter ou Ollama. Uma alternativa gratuita ao Cluely, Interview Coder, Final Round AI, LockedIn AI e Parakeet AI.
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <b>Português</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
@@ -58,12 +58,12 @@ Meetingly é um assistente de IA gratuito e open-source para entrevistas de empr
 
 ## Duas formas de usar
 
-**Conta grátis.** Clique em *Sign up free* no painel: 50 respostas de AI por dia, sem cartão. Instruções (seu currículo, a descrição da vaga), configurações e relatórios de reunião ficam no seu [dashboard web](https://account.meetinglyai.com) e sincronizam com todos os computadores.
+**Conta gratuita.** Clique em *Cadastre-se grátis* no painel: 50 respostas de IA por semana, sem cartão. Instructions (seu currículo, a descrição da vaga), configurações e relatórios de reuniões ficam no seu [painel web](https://account.meetinglyai.com) e são sincronizados com todos os computadores.
 
 | | Grátis | Lite | Pro |
 |---|---|---|---|
-| Preço | $0 | $9.99 / mês, 7 dias grátis | $19.99 / mês |
-| Respostas | 50 por dia | 150 por dia | 300 por dia |
+| Preço | $0 | $9.99 / mês | $19.99 / mês |
+| Respostas | 50 por semana | 150 por dia | 300 por dia |
 | Resposta automática (responde às perguntas conforme são feitas) | — (pressione Responder) | Incluído | Incluído |
 | Análise de tela | 3 por dia | 15 por dia | 50 por dia |
 | Sugestões ao vivo | Cerca de 30 minutos por dia | Cerca de 2 horas por dia | Cerca de 4 horas por dia |
@@ -88,7 +88,7 @@ A versão 1.2.3 exige um chaveiro seguro do sistema operacional antes de salvar 
 | | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | Preço | **Grátis**, Lite $9.99, Pro $19.99 / mês | Plano grátis, Pro $19.99 / mês | Grátis com suas próprias chaves, Pro a partir de $15 / mês, $120 vitalício | $299 / mês ou $799 vitalício | Pro a partir de $25 / mês | $54.99 / mês ou $39.99 / mês com cobrança a cada 3 meses | €129.90 / mês ou créditos |
-| Respostas de IA gratuitas sem sua própria chave | **50 por dia, todos os dias** | "Respostas de IA limitadas" | — | Nenhuma: a IA precisa de assinatura | Nenhuma: sessões ao vivo precisam do Pro | — | Uma sessão de 10 minutos |
+| Respostas gratuitas de IA sem sua própria chave | **50 por semana** | "Respostas de IA limitadas" | — | Nenhuma: a IA exige uma assinatura | Nenhuma: sessões ao vivo exigem Pro | — | Uma sessão de 10 minutos |
 | Oculto no compartilhamento de tela | **Todos os planos; aplicam-se limitações do sistema operacional e do método de captura** | Apenas Pro + Undetectability, US$ 149,99 / mês | Todos os planos | Todos os planos | Pro | — | Planos pagos |
 | Linux | **AppImage e .deb** | — | .deb | — | — | — | Apenas no Chrome |
 | Open-source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
@@ -153,7 +153,7 @@ docs/     images for this page
 
 ### Meetingly é gratuito?
 
-Sim. O plano gratuito oferece 50 respostas de IA por dia, sem cartão, em um computador. Com sua própria chave de API, não há nenhum limite do Meetingly. O código é open-source sob Apache-2.0.
+Sim. O plano gratuito oferece 50 respostas de IA por semana, sem cartão, em um computador. Com sua própria chave de API, não há nenhum limite do Meetingly. O código é aberto sob a licença Apache-2.0.
 
 ### Meetingly é uma alternativa ao Cluely?
 

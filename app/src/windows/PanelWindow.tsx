@@ -399,7 +399,7 @@ function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boole
 
 /**
  * The account line under the answers. Signed out: sign up or sign in happens in the browser, which links
- * this computer (the code shown here must match the one on the page). Free and Pro: answers left today.
+ * this computer (the code shown here must match the one on the page). Free: answers left this week; Lite and Pro: today.
  * Nothing on Unlimited. The own-key form opens from the tray menu ("Use your own API key…").
  */
 function PlanBar({ plan }: { plan: PlanState }) {
@@ -450,7 +450,7 @@ function PlanBar({ plan }: { plan: PlanState }) {
     return (
       <div className="border-t border-white/10 bg-sky-500/10 px-2.5 py-1.5">
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 text-[11.5px] leading-snug text-sky-100">{t("Create a free account to get AI answers: 50 a day, no card.")}</span>
+          <span className="min-w-0 flex-1 text-[11.5px] leading-snug text-sky-100">{t("Create a free account to get AI answers: 50 a week, no card.")}</span>
           <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px] text-sky-100" onClick={() => void api.invoke("cloud:link-start").catch(() => {})}>
             {t("Sign in")}
           </Button>
@@ -467,7 +467,13 @@ function PlanBar({ plan }: { plan: PlanState }) {
   return (
     <div className="flex items-center gap-1.5 border-t border-white/10 px-2.5 py-1 text-[11px] text-white/45">
       <span className={cn("min-w-0 flex-1 truncate", left === 0 && "text-amber-200")}>
-        {left === 0 ? t("No answers left today. They come back at midnight UTC.") : t("{left} of {total} answers left today", { left, total: plan.limits.answers })}
+        {plan.answersPer === "week"
+          ? left === 0
+            ? t("No answers left this week. They come back on Monday (UTC).")
+            : t("{left} of {total} answers left this week", { left, total: plan.limits.answers })
+          : left === 0
+            ? t("No answers left today. They come back at midnight UTC.")
+            : t("{left} of {total} answers left today", { left, total: plan.limits.answers })}
       </span>
       <button type="button" className="font-medium text-sky-300 hover:text-sky-200" onClick={() => void api.invoke("plan:upgrade").catch(() => {})}>
         {t("Upgrade")}

@@ -66,7 +66,7 @@ export class PlanService extends EventEmitter {
       })
       if (res.status === 200) {
         const body = (await res.json()) as Omit<PlanState, "status">
-        this.set({ status: "ok", plan: body.plan, used: body.used, limits: body.limits, resetAt: body.resetAt })
+        this.set({ status: "ok", plan: body.plan, used: body.used, limits: body.limits, resetAt: body.resetAt, answersPer: body.answersPer === "week" ? "week" : "day" })
       } else if (res.status === 401) {
         this.set({ status: "signed-out" })
       } else if (this.state.status === "unknown" || this.state.status === "own-key") {

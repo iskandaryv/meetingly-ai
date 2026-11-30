@@ -8,7 +8,7 @@
 
 **他们还在问，答案已经出现。**
 
-Meetingly 是一款免费开源的 AI 助手，适用于 Windows、macOS 和 Linux 上的求职面试与实时会议。它会监听 Zoom、Google Meet、Microsoft Teams 或任何其他通话，在你的电脑上转写，并在问题提出时立即把答案显示在屏幕上。可使用免费计划（每天 50 个答案，无需银行卡），或使用你自己的 OpenAI、OpenRouter 或 Ollama 密钥。它是 Cluely、Interview Coder、Final Round AI、LockedIn AI 和 Parakeet AI 的免费替代品。
+Meetingly 是一款免费、开源的 AI 助手，适用于 Windows、macOS 和 Linux 上的求职面试和在线会议。它可以收听 Zoom、Google Meet、Microsoft Teams 或其他任何通话，在你的电脑上进行转录，并在问题提出时立即将答案显示在屏幕上。你可以使用免费方案（每周 50 个答案，无需信用卡），也可以使用自己的 OpenAI、OpenRouter 或 Ollama 密钥。它是 Cluely、Interview Coder、Final Round AI、LockedIn AI 和 Parakeet AI 的免费替代方案。
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
@@ -58,12 +58,12 @@ Meetingly 是一款免费开源的 AI 助手，适用于 Windows、macOS 和 Lin
 
 ## 两种使用方式
 
-**免费账号。** 在面板中点击 *Sign up free*：每天 50 次 AI 回答，无需银行卡。说明（你的简历、职位描述）、设置和会议报告都在你的 [网页仪表盘](https://account.meetinglyai.com) 中，并同步到每台电脑。
+**免费账户。**点击面板中的*免费注册*：每周可获得 50 个 AI 答案，无需信用卡。Instructions（你的简历、职位描述）、设置和会议报告均保存在你的[网页控制面板](https://account.meetinglyai.com)中，并同步到每台电脑。
 
 | | 免费版 | Lite | Pro |
 |---|---|---|---|
-| 价格 | $0 | $9.99 / 月，免费试用 7 天 | $19.99 / 月 |
-| 回答 | 每天 50 次 | 每天 150 次 | 每天 300 次 |
+| 价格 | $0 | $9.99 / 月 | $19.99 / 月 |
+| 答案 | 每周 50 个 | 每天 150 个 | 每天 300 个 |
 | 自动回答（提问时自动作答） | —（按下“回答”） | 包含 | 包含 |
 | 屏幕分析 | 每天 3 次 | 每天 15 次 | 每天 50 次 |
 | 实时建议 | 每天约 30 分钟 | 每天约 2 小时 | 每天约 4 小时 |
@@ -88,7 +88,7 @@ Meetingly 是一款免费开源的 AI 助手，适用于 Windows、macOS 和 Lin
 | | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | 价格 | **免费**，Lite $9.99，Pro $19.99 / 月 | 免费方案，Pro $19.99 / 月 | 使用自己的密钥免费，Pro $15 / 月起，终身版 $120 | $299 / 月或终身版 $799 | Pro $25 / 月起 | $54.99 / 月，或每 3 个月结算一次，$39.99 / 月 | €129.90 / 月，或使用点数 |
-| 无需自有密钥的免费 AI 答案 | **每天 50 个，每天都有** | "Limited AI responses" | — | 无：AI 需要订阅 | 无：实时会话需要 Pro | — | 一个 10 分钟会话 |
+| 无需自有密钥的免费 AI 答案 | **每周 50 个** | "有限的 AI 回答" | — | 无：AI 需要订阅 | 无：实时会话需要 Pro | — | 一次 10 分钟的会话 |
 | 屏幕共享中隐藏 | **所有计划；受操作系统和捕获方式限制** | 仅 Pro + Undetectability，$149.99 / 月 | 所有计划 | 所有计划 | Pro | — | 付费计划 |
 | Linux | **AppImage 和 .deb** | — | .deb | — | — | — | 仅 Chrome |
 | 开源 | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
@@ -153,7 +153,7 @@ docs/     images for this page
 
 ### Meetingly 免费吗？
 
-是。免费计划在一台电脑上每天提供 50 个 AI 答案，无需银行卡。使用你自己的 API 密钥时，Meetingly 完全不设限制。代码以 Apache-2.0 开源。
+是的。免费方案无需信用卡，可在一台电脑上每周获得 50 个 AI 答案。使用自己的 API 密钥时，Meetingly 完全不设限制。代码以 Apache-2.0 协议开源。
 
 ### Meetingly 是 Cluely 的替代品吗？
 

@@ -19,7 +19,7 @@ jobs:
             os: windows-latest
             package: npx electron-builder --win nsis --x64 --publish never
           - name: macOS (Apple Silicon)
-            os: macos-14
+            os: macos-15
             package: npx electron-builder --mac zip --arm64 --publish never -c.mac.identity=-
     runs-on: ${{ matrix.os }}
     defaults:

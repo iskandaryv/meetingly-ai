@@ -8,7 +8,7 @@
 
 **相手がまだ質問している間に、答えを。**
 
-Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ会議向けの無料オープンソース AI アシスタントです。Zoom、Google Meet、Microsoft Teams などの通話を聞き取り、自分のコンピューター上で文字起こしし、質問された瞬間に画面へ回答を表示します。無料プラン（1 日 50 回回答、カード不要）を使うか、自分の OpenAI、OpenRouter、Ollama キーを持ち込めます。Cluely、Interview Coder、Final Round AI、LockedIn AI、Parakeet AI の無料代替です。
+Meetinglyは、Windows、macOS、Linuxで利用できる、採用面接やライブ会議向けの無料オープンソースAIアシスタントです。Zoom、Google Meet、Microsoft Teamsなどの通話を聞き取り、自分のコンピューター上で文字起こしし、質問された瞬間に回答を画面に表示します。無料プラン（週50件の回答、カード不要）を利用するか、自分のOpenAI、OpenRouter、Ollamaキーを使用できます。Cluely、Interview Coder、Final Round AI、LockedIn AI、Parakeet AIの無料代替ツールです。
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a></p>
 
@@ -58,12 +58,12 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 
 ## 2つの使い方
 
-**無料アカウント。** パネルで *Sign up free* をクリックすると、カード不要で1日50件の AI 回答を使えます。指示（履歴書、求人内容）、設定、会議レポートは [web dashboard](https://account.meetinglyai.com) に保存され、すべてのコンピューターに同期されます。
+**無料アカウント。** パネルの*無料で登録*をクリックすると、カード不要で週50件のAI回答を利用できます。Instructions（履歴書、求人情報）、設定、会議レポートは[ウェブダッシュボード](https://account.meetinglyai.com)に保存され、すべてのコンピューターに同期されます。
 
 | | Free | Lite | Pro |
 |---|---|---|---|
-| 料金 | $0 | 月額$9.99、7日間無料 | 月額$19.99 |
-| 回答 | 1日50件 | 1日150件 | 1日300件 |
+| 料金 | $0 | 月額$9.99 | 月額$19.99 |
+| 回答数 | 週50件 | 1日150件 | 1日300件 |
 | 自動回答（質問されると回答） | —（Answerを押す） | 含む | 含む |
 | 画面分析 | 1日3回 | 1日15回 | 1日50回 |
 | リアルタイム提案 | 1日約30分 | 1日約2時間 | 1日約4時間 |
@@ -88,7 +88,7 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 | | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | 料金 | **無料**、Lite 月額$9.99、Pro 月額$19.99 | 無料プラン、Pro 月額$19.99 | 独自キーなら無料、Pro 月額$15～、買い切り$120 | 月額$299または買い切り$799 | Pro 月額$25～ | 月額$54.99、または3か月ごとの請求で月額$39.99 | 月額€129.90、またはクレジット制 |
-| 自分のキーなしでの無料 AI 回答 | **毎日 50 回** | "Limited AI responses" | — | なし: AI にはサブスクリプションが必要 | なし: ライブセッションには Pro が必要 | — | 10 分セッション 1 回 |
+| 自分のキーなしで使える無料AI回答 | **週50件** | "AI回答に制限あり" | — | なし：AIにはサブスクリプションが必要 | なし：ライブセッションにはProが必要 | — | 10分間のセッション1回 |
 | 画面共有から非表示 | **全プラン。OS とキャプチャ方法の制限あり** | Pro + Undetectability のみ、$149.99 / 月 | 全プラン | 全プラン | Pro | — | 有料プラン |
 | Linux | **AppImage and .deb** | — | .deb | — | — | — | Chrome のみ |
 | オープンソース | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
@@ -153,7 +153,7 @@ docs/     images for this page
 
 ### Meetingly は無料ですか？
 
-はい。無料プランでは、カード不要で 1 台のコンピューターにつき 1 日 50 回の AI 回答を利用できます。自分の API キーを使う場合、Meetingly 側の制限は一切ありません。コードは Apache-2.0 のもとでオープンソースです。
+はい。無料プランでは、カード不要で1台のコンピューターから週50件のAI回答を利用できます。自分のAPIキーを使えば、Meetinglyによる制限は一切ありません。コードはApache-2.0のもとでオープンソース公開されています。
 
 ### Meetingly は Cluely の代替ですか？
 

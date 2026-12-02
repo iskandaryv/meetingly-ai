@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon + Intel)
-            os: macos-14
+            os: macos-15
             artifact: meetingly-mac
             package: npx electron-builder --mac --arm64 --x64 --publish never -c.mac.identity=-
           - name: Linux (AppImage + deb)

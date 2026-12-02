@@ -482,6 +482,8 @@ export interface PlanState {
   limits?: PlanUsage
   /** When today's counts reset (midnight UTC). */
   resetAt?: string
+  /** "week" when the answer counts are this week's (Free, relay 2.5.0): they come back on Monday 00:00 UTC. */
+  answersPer?: "day" | "week"
 }
 
 /**

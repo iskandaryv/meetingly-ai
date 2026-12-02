@@ -160,7 +160,7 @@ export function MainWindow() {
           <Settings className="h-4 w-4" />
         </Button>
         {signedOut && (
-          <Button variant="ghost" size="icon" className="relative" onClick={signIn} title={t("Sign up free or sign in: 50 AI answers a day")}>
+          <Button variant="ghost" size="icon" className="relative" onClick={signIn} title={t("Sign up free or sign in: 50 AI answers a week")}>
             <UserRound className="h-4 w-4" />
             <span className={cn("absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-sky-400", cloud.status === "linking" && "animate-pulse")} />
           </Button>

@@ -17,6 +17,12 @@ export const PLANS = {
   unlimited: { answers: 2000, vision: 300, listening: 1440, reports: 100, tokens: 4_000_000, audioMinutes: 480, concurrent: 4, rpm: 60 }
 }
 
+/**
+ * Budgets counted per week (Monday 00:00 UTC) instead of per day: Free's answers, 50 a week (owner, 2026-11-27).
+ * The daily number in PLANS stays as a ceiling for one day; the weekly one is what runs out.
+ */
+export const WEEKLY = { free: { answers: 50 } }
+
 /** Plans someone pays for: no per-network cap, and the fair-use wording. */
 export const PAID = new Set(["lite", "pro", "unlimited"])
 
@@ -83,12 +89,16 @@ const UPGRADE = {
   unlimited: ""
 }
 
-export function checkBudget(name, used, task) {
+export function checkBudget(name, used, task, week = {}) {
   name = planName(name)
   const plan = PLANS[name]
   const spec = taskSpec(task)
   const upgrade = UPGRADE[name]
   if ((used.tokens ?? 0) >= plan.tokens) return { code: "daily_limit", limit: plan.tokens, message: `Today's usage limit is reached. It resets at midnight UTC.${upgrade}` }
+  const weekly = WEEKLY[name]
+  if (spec.bucket === "answers" && weekly && (week.answers ?? 0) >= weekly.answers) {
+    return { code: "week_answers_limit", limit: weekly.answers, message: `You've used this week's ${weekly.answers} free answers. They come back on Monday (UTC).${upgrade}` }
+  }
   const over = (field) => (used[field] ?? 0) >= plan[field]
   if (spec.bucket === "answers" && over("answers")) {
     const message =

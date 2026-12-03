@@ -325,7 +325,10 @@ function Answers({ listening, handsFree, autoAllowed, plan, settings }: { listen
   useEvent("chat:message", (m) => {
     setHistory((h) => [...h, m])
     setStream(null)
-    if (m.role === "assistant" && m.kind !== "error" && settings?.readAnswersAloud) speak(m)
+    if (m.role === "assistant" && m.kind !== "error") {
+      if (settings?.readAnswersAloud) speak(m)
+      else stopSpeech()
+    }
   })
   useEvent("chat:chunk", (c) => setStream((s) => (s && s.id === c.id ? { id: c.id, text: s.text + c.text } : c)))
   useEvent("chat:busy", setBusy)

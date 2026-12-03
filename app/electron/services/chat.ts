@@ -65,6 +65,10 @@ export class ChatService extends EventEmitter {
   /** Loopback audio may hear our own voice. Ignore it during playback and briefly after it ends. */
   setSpeechActive(playing: boolean): void {
     this.speechSuppressedUntil = playing ? Date.now() + 30000 : Date.now() + 2500
+    if (playing) {
+      this.supersedeProbe()
+      this.queued = null
+    }
   }
 
   /** `prompt`, when given, is what the model gets while chat shows `text` (quick actions). */

@@ -348,7 +348,7 @@ function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boole
         {history.map((m) => <Message key={m.id} message={m} />)}
         {stream && (
           <div className={ANSWER}>
-            <AnswerBody text={stream.text} />
+            <AnswerBody text={stream.text} streaming />
             <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/70 align-middle" />
           </div>
         )}
@@ -603,8 +603,8 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
 /** Answer bubbles: deep navy so they stand apart from everything else; what was heard is a quiet line above. */
 const ANSWER = "rounded-lg bg-[#132238] px-3 py-2 ring-1 ring-inset ring-sky-300/10"
 
-function AnswerBody({ text }: { text: string }) {
-  const { standard, spoken } = splitAnswerVariants(text)
+function AnswerBody({ text, streaming }: { text: string; streaming?: boolean }) {
+  const { standard, spoken } = splitAnswerVariants(text, streaming)
   return <>
     <Markdown text={standard} />
     {spoken && <div className="mt-2 border-t border-white/10 pt-2">

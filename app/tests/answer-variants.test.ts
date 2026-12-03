@@ -25,9 +25,15 @@ describe("optional spoken answer", () => {
   it("holds a marker split at every streaming boundary", () => {
     const marker = "[[SPOKEN]]"
     for (let i = 1; i <= marker.length; i++) {
-      expect(splitAnswerVariants(`Answer.\n${marker.slice(0, i)}`)).toEqual({ standard: "Answer.", spoken: null })
+      const text = `Answer.\n${marker.slice(0, i)}`
+      expect(splitAnswerVariants(text, true)).toEqual({ standard: "Answer.", spoken: null })
     }
     expect(splitAnswerVariants("Answer.\r\n[[SPOKEN]]\r\nSay this.")).toEqual({ standard: "Answer.", spoken: "Say this." })
+  })
+
+  it("keeps an incomplete marker in a completed answer", () => {
+    const text = "The opening character is:\n["
+    expect(splitAnswerVariants(text)).toEqual({ standard: text, spoken: null })
   })
 
   it("changes only the enabled prompt and retains the no-answer gate", () => {

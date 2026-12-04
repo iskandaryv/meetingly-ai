@@ -370,6 +370,22 @@ describe("auto-answer: how many answers one question gets", () => {
     expect(calls.at(-1)!.heard).toBe("What is Kafka?")
   })
 
+  it("a cancelled check that ends quietly with half a reply (what the SDK does mid-stream) shows nothing and holds nothing", async () => {
+    const { chat, calls, them } = setup()
+    void chat.autoAnswer(them("so how would you design a rate limiter"))
+    await tick()
+    const pressed = chat.answerLast()
+    await tick()
+    calls[0].finish("[no-") // the stream of the cancelled check just stops
+    calls[1].finish("**A token bucket in Redis.**")
+    await pressed
+    await tick()
+    expect(chat.getHistory().filter((m) => m.role === "assistant").map((m) => m.text)).toEqual(["**A token bucket in Redis.**"])
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    expect(calls.at(-1)!.heard).toBe("What is Kafka?")
+  })
+
   it("a half-sentence whose check failed is not held either", async () => {
     const { chat, calls, them } = setup()
     void chat.autoAnswer(them("so how would you design"))

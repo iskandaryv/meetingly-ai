@@ -22,6 +22,16 @@ const HISTORY_IN_PROMPT = 12
 const TRANSCRIPT_IN_PROMPT = 4000
 /** Utterances shorter than this (letters and digits) are never sent: "ok", "да", "yeah". */
 const AUTO_ANSWER_MIN_LETTERS = 4
+/** The same words heard again within this time of their answer are not answered a second time. */
+const REPEAT_WINDOW_MS = 120_000
+/** A half-sentence waits this long for its rest; after that the next utterance is a new one. */
+const FRAGMENT_JOIN_MS = 20_000
+/** Joined half-sentences keep at most this much of their end. */
+const FRAGMENT_MAX_CHARS = 600
+/** A failing hands-free check is reported again after this long, if it still fails for the same reason. */
+const PROBE_FAILURE_REPEAT_MS = 5 * 60_000
+/** A finished sentence in any script: . ? ! … and their full-width forms, before closing quotes or brackets. */
+const SENTENCE_END = /[.?!…。？！]["'»”’)\]]*$/
 
 const SCREENSHOT_PROMPT =
   "This is the user's current screen. Describe what matters and help with it: if it shows a question or a task, " +
@@ -42,6 +52,15 @@ export class ChatService extends EventEmitter {
   private draining = false
   /** Utterances waiting to be checked; joined, so a question split by a pause stays whole. */
   private queued: string | null = null
+  /** What the last hands-free or Answer-now answer was for, so the same words heard again aren't answered twice. */
+  private answered: { words: string; at: number } | null = null
+  /**
+   * The last utterance checked broke off mid-sentence and got no answer. What is heard next (soon after, however
+   * short) is its rest, and the two are checked as one: "explain the difference between TCP and" + "UDP".
+   */
+  private fragment: { text: string; at: number } | null = null
+  /** The last failure of a hands-free check the user was told about. */
+  private probeFailure: { text: string; at: number } | null = null
 
   constructor(private readonly deps: Deps) {
     super()
@@ -81,9 +100,20 @@ export class ChatService extends EventEmitter {
     if (this.deps.settings.get().autoAnswer === "off" || this.deps.canAutoAnswer?.() === false) return
     if (utterance.channel === "you") return
     const text = utterance.text.trim()
-    if (letterCount(text) < AUTO_ANSWER_MIN_LETTERS) return
+    if (!text || (letterCount(text) < AUTO_ANSWER_MIN_LETTERS && !this.heldFragment())) return
+    if (this.justAnswered(text)) return
     this.queued = this.queued ? `${this.queued} ${text}` : text
     await this.drain()
+  }
+
+  /** The very words just answered, heard again (said twice, or the same audio transcribed twice): the answer is on screen. */
+  private justAnswered(text: string): boolean {
+    return Boolean(this.answered && this.answered.words === wordsOf(text) && Date.now() - this.answered.at < REPEAT_WINDOW_MS)
+  }
+
+  /** The unanswered half-sentence still waiting for its rest, if it was heard recently enough. */
+  private heldFragment(): string | null {
+    return this.fragment && Date.now() - this.fragment.at < FRAGMENT_JOIN_MS ? this.fragment.text : null
   }
 
   /** "Answer now": the last thing heard, always answered. */
@@ -91,6 +121,9 @@ export class ChatService extends EventEmitter {
     const last = this.deps.session.getLastUtterance()
     if (!last || this.busy) return false
     this.supersedeProbe()
+    // What waits to be checked is this utterance or older: answering it now covers it, so it isn't sent again after.
+    this.queued = null
+    this.fragment = null
     await this.answerUtterance(last.text.trim(), false)
     this.drainSoon()
     return true
@@ -123,10 +156,15 @@ export class ChatService extends EventEmitter {
     this.draining = true
     try {
       while (this.queued && !this.busy) {
-        const next = this.queued
+        // A half-sentence left unanswered just before is checked together with what followed it.
+        const held = this.heldFragment()
+        const next: string = held ? `${held} ${this.queued}`.slice(-FRAGMENT_MAX_CHARS) : this.queued
         this.queued = null
+        this.fragment = null
         const mode = this.deps.settings.get().autoAnswer
         if (mode === "off" || this.deps.canAutoAnswer?.() === false) break
+        // Its answer arrived while it waited in the queue.
+        if (this.justAnswered(next)) continue
         await this.answerUtterance(next, mode === "questions")
       }
     } finally {
@@ -146,11 +184,22 @@ export class ChatService extends EventEmitter {
 
   private async answerUtterance(text: string, mayDecline: boolean): Promise<void> {
     const answer = "answer it directly: give the answer itself, ready to say out loud, never advice about how to answer"
+    // One spoken question often arrives as several utterances (a pause inside it), followed by words that ask nothing
+    // ("take your time", "go on"). Each used to get its own answer: 2-3 answers to one question (2026-12-04).
+    // The speech models end a sentence with punctuation; an utterance without it was closed by a pause, often mid-sentence.
+    const unfinished = SENTENCE_END.test(text)
+      ? ""
+      : ` The speaker stopped here without ending the sentence, so more may follow: answer only if this is already a complete question or request on its own.`
     const ask = mayDecline
-      ? `Heard in the meeting: "${text}"\n\nIf this asks the user something or calls for a reply from them (a question, a request, a task, in any language), ${answer}. If it does not (small talk, a plain statement), reply with exactly ${SKIP_TOKEN} and nothing else.`
+      ? `Heard in the meeting: "${text}"\n\nIf this asks the user something new or calls for a new reply from them (a question, a request, a task, in any language), ${answer}. When it finishes a question that began just before it in the transcript, answer that whole question. Reply with exactly ${SKIP_TOKEN} and nothing else in every other case: small talk or a plain statement; a sentence that breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).${unfinished}`
       : `Heard in the meeting: "${text}"\n\nThe user wants an answer to this: ${answer}.`
     const message = await this.reply(ask, "auto", { heard: text, gate: mayDecline })
-    if (message) this.emit("auto-answer", message)
+    // Left unanswered and unfinished: held, to be checked again together with whatever is heard next.
+    this.fragment = mayDecline && !message && unfinished !== "" ? { text, at: Date.now() } : null
+    if (message) {
+      this.answered = { words: wordsOf(text), at: Date.now() }
+      this.emit("auto-answer", message)
+    }
   }
 
   /**
@@ -206,7 +255,17 @@ export class ChatService extends EventEmitter {
       return this.push({ id, role: "assistant", kind, text: reply || t("(empty reply)") })
     } catch (err) {
       if (committed) this.push({ id, role: "assistant", kind: "error", text: errorText(err) })
-      else console.warn("[auto-answer] failed:", errorText(err))
+      else {
+        console.warn("[auto-answer] failed:", errorText(err))
+        // A check that fails shows nothing, so hands-free answering just looked dead (a limit reached, the server down).
+        // Said once, and again only if the reason changes or it is still failing some minutes later.
+        const text = errorText(err)
+        const told = this.probeFailure
+        if (!probe?.superseded && (!told || told.text !== text || Date.now() - told.at > PROBE_FAILURE_REPEAT_MS)) {
+          this.probeFailure = { text, at: Date.now() }
+          this.push({ role: "assistant", kind: "error", text: `${t("Auto-answer is paused.")} ${text}` })
+        }
+      }
       return null
     } finally {
       if (probe && this.probe === probe) this.probe = null
@@ -293,6 +352,11 @@ export function gateDecision(soFar: string): "wait" | "skip" | "answer" {
 
 function letterCount(text: string): number {
   return (text.match(/[\p{L}\p{N}]/gu) ?? []).length
+}
+
+/** The letters and digits of a text, lower-cased: equal for the same words whatever the punctuation or spacing. */
+function wordsOf(text: string): string {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")
 }
 
 function errorText(err: unknown): string {

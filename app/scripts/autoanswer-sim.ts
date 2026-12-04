@@ -1,0 +1,155 @@
+// How the real answering code and the real model behave on realistic speech: the app's ChatService is fed scripted
+// "them" utterances with real pauses, and every AI call is counted (answered / skipped, tokens). Not part of the app.
+//   bundle: npx esbuild scripts/autoanswer-sim.ts --bundle --platform=node --format=cjs --external:electron --outfile=/tmp/autoanswer-sim.cjs
+//   run where the gateway key is (the relay's env on Voyra): node autoanswer-sim.cjs [runs] [gapMs]
+// Env: UPSTREAM_BASE_URL, UPSTREAM_API_KEY, SIM_MODEL (default gpt-5.6-luna), SIM_DEBOUNCE_MS (for the fixed build).
+import { ChatService } from "../electron/services/chat"
+import { DEFAULT_PROMPT, type ChatMessage, type Utterance } from "../shared/types"
+
+const BASE = process.env.UPSTREAM_BASE_URL!
+const KEY = process.env.UPSTREAM_API_KEY!
+const MODEL = process.env.SIM_MODEL || "gpt-5.6-luna"
+const RUNS = Number(process.argv[2] || 1)
+const GAP_MS = Number(process.argv[3] || 1200)
+
+interface Stat { calls: number; tokens: number }
+
+/** One streamed chat completion through the gateway, the way the relay sends it (reasoning low, usage on). */
+async function complete(messages: { role: string; content: string }[], onChunk: ((d: string) => void) | undefined, stat: Stat): Promise<{ text: string; tokens: number }> {
+  stat.calls++
+  const res = await fetch(`${BASE}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+    body: JSON.stringify({ model: MODEL, messages, stream: true, max_completion_tokens: 2048, reasoning_effort: "low", stream_options: { include_usage: true } })
+  })
+  if (!res.ok || !res.body) throw new Error(`gateway HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  let text = ""
+  let tokens = 0
+  let pending = ""
+  const decoder = new TextDecoder()
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    pending += decoder.decode(part, { stream: true })
+    const lines = pending.split("\n")
+    pending = lines.pop() ?? ""
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue
+      try {
+        const chunk = JSON.parse(line.slice(5))
+        const delta = chunk.choices?.[0]?.delta?.content
+        if (delta) {
+          text += delta
+          onChunk?.(delta)
+        }
+        if (chunk.usage?.total_tokens) tokens = chunk.usage.total_tokens
+      } catch {
+        /* [DONE] */
+      }
+    }
+  }
+  stat.tokens += tokens
+  return { text, tokens }
+}
+
+const SCENARIOS: { name: string; lang: string; lines: string[]; want: number }[] = [
+  { name: "one question, speaker pauses inside it", lang: "en", want: 1, lines: ["So how would you design,", "a rate limiter for a public API?", "Take your time."] },
+  { name: "question, then filler from the interviewer", lang: "en", want: 1, lines: ["Can you explain what a deadlock is?", "Mm-hmm.", "Okay, makes sense.", "Right, thanks."] },
+  { name: "setup sentences, then the question", lang: "en", want: 1, lines: ["Imagine we have a payments service.", "It gets ten thousand requests per second.", "How would you make sure no payment is processed twice?", "Sure, go ahead."] },
+  { name: "question with a real follow-up", lang: "en", want: 2, lines: ["Tell me about a project you are proud of.", "And what was the hardest part of it?", "Interesting."] },
+  { name: "Russian: question split by a pause", lang: "ru", want: 1, lines: ["Расскажите, как бы вы", "масштабировали базу данных при росте нагрузки?", "Не торопитесь.", "Ага, понятно."] },
+  { name: "question split in three", lang: "en", want: 1, lines: ["What would you do if,", "a customer reports that,", "their payments are failing?"] },
+  { name: "two real questions in a row", lang: "en", want: 2, lines: ["What is a deadlock?", "How do you prevent one?", "Okay."] },
+  { name: "filler first, then the question", lang: "en", want: 1, lines: ["Alright.", "Let's move on.", "What is your experience with Kubernetes?"] },
+  { name: "Russian: topic, question, filler", lang: "ru", want: 1, lines: ["Давайте поговорим про базы данных.", "Что такое индекс и зачем он нужен?", "Хорошо.", "Можете не спешить."] },
+  { name: "question, then an afterthought", lang: "en", want: 1, lines: ["Why did you leave your last job?", "Just curious.", "No rush."] },
+  { name: "a request, then waiting words", lang: "en", want: 1, lines: ["Walk me through your resume.", "Whenever you're ready.", "Go on."] },
+  { name: "Chinese: question, then filler", lang: "zh", want: 1, lines: ["请介绍一下你自己。", "嗯，好的。", "不着急，慢慢说。"] },
+  { name: "same question asked again in other words", lang: "en", want: 2, lines: ["What is eventual consistency?", "Okay.", "Could you give me a concrete example of that?"] }
+]
+
+/** A second set the wording was not tuned on (SIM_SET=2): other languages, speech without punctuation, no question at all. */
+const HOLDOUT: typeof SCENARIOS = [
+  { name: "no punctuation, as speech models write", lang: "en", want: 1, lines: ["what is the difference between a process and a thread"] },
+  { name: "false start, then the question", lang: "en", want: 1, lines: ["okay so um", "can you tell me about your experience with python"] },
+  { name: "statement, then a question about it", lang: "en", want: 1, lines: ["We use React here.", "Have you worked with it?"] },
+  { name: "question, then one word", lang: "en", want: 1, lines: ["What's your salary expectation?", "Roughly."] },
+  { name: "two questions and a hum", lang: "en", want: 2, lines: ["Describe a conflict with a coworker.", "And how did you resolve it?", "Mm."] },
+  { name: "German: request, then waiting words", lang: "de", want: 1, lines: ["Erzählen Sie mir etwas über sich.", "Lassen Sie sich Zeit."] },
+  { name: "Spanish: two questions with a filler between", lang: "es", want: 2, lines: ["¿Por qué quiere trabajar con nosotros?", "Vale.", "¿Y qué sabe de nuestra empresa?"] },
+  { name: "statements only", lang: "en", want: 0, lines: ["We're a team of twelve engineers.", "Mostly backend."] },
+  { name: "the same question heard twice", lang: "en", want: 1, lines: ["Why should we hire you?", "Why should we hire you?"] },
+  { name: "long question cut at 'and'", lang: "en", want: 1, lines: ["Could you explain how garbage collection works in Java and", "what the difference is between minor and major collections?"] },
+  { name: "Russian without punctuation, split", lang: "ru", want: 1, lines: ["расскажите пожалуйста", "как вы решали конфликты в команде", "да да я слушаю"] },
+  { name: "sales call: a request and a question", lang: "en", want: 2, lines: ["Can you send me the pricing after the call?", "Great.", "And does it integrate with Salesforce?"] }
+]
+if (process.env.SIM_SET === "2") SCENARIOS.splice(0, SCENARIOS.length, ...HOLDOUT)
+
+/** A third set, written after the wording was final (SIM_SET=3). */
+const FINAL: typeof SCENARIOS = [
+  { name: "unpunctuated lead-in, then the question", lang: "en", want: 1, lines: ["so tell me", "what do you know about our company"] },
+  { name: "question, then an open invitation", lang: "en", want: 1, lines: ["Do you have any questions for us?", "Anything at all."] },
+  { name: "remark, question, reassurance", lang: "en", want: 1, lines: ["I see you worked at Google.", "What did you do there?", "Take your time, no pressure."] },
+  { name: "French: request, then waiting words", lang: "fr", want: 1, lines: ["Pouvez-vous vous présenter ?", "Prenez votre temps."] },
+  { name: "question whose last word comes alone", lang: "en", want: 1, lines: ["explain the difference between TCP and", "UDP"] },
+  { name: "announcement, then a task", lang: "en", want: 1, lines: ["Great, great.", "So the next one is a system design question.", "Design a URL shortener."] },
+  { name: "two short questions", lang: "en", want: 2, lines: ["What are your strengths?", "And weaknesses?"] },
+  { name: "Russian: question, then waiting words", lang: "ru", want: 1, lines: ["Какие у вас сильные стороны?", "Подумайте, я подожду."] },
+  { name: "closing remarks", lang: "en", want: 0, lines: ["We'll get back to you next week.", "Thanks for your time."] },
+  { name: "Japanese: request, then reassurance", lang: "ja", want: 1, lines: ["自己紹介をお願いします。", "ゆっくりで大丈夫です。"] },
+  { name: "a complete question without punctuation", lang: "en", want: 1, lines: ["how do you handle tight deadlines"] },
+  { name: "client call: complaint, then a question", lang: "en", want: 1, lines: ["The dashboard has been slow all week.", "When will it be fixed?", "Okay, I'll wait."] }
+]
+if (process.env.SIM_SET === "3") SCENARIOS.splice(0, SCENARIOS.length, ...FINAL)
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; calls: number; tokens: number; log: string[] }> {
+  const stat: Stat = { calls: 0, tokens: 0 }
+  const transcript: string[] = []
+  let last: Utterance | null = null
+  const chat = new ChatService({
+    settings: { get: () => ({ autoAnswer: "questions", answerLength: "auto" }), activePrompt: () => DEFAULT_PROMPT } as never,
+    llm: {
+      languageInstruction: () => (({ ru: "Respond in Russian.", zh: "Respond in Chinese.", de: "Respond in German.", es: "Respond in Spanish.", fr: "Respond in French.", ja: "Respond in Japanese." } as Record<string, string>)[s.lang] ?? "Respond in English."),
+      chat: (m: { role: string; content: string }[], onChunk?: (d: string) => void) => complete(m, onChunk, stat)
+    } as never,
+    session: { transcriptText: () => (transcript.length ? `Them: ${transcript.join(" ")}` : ""), getLastUtterance: () => last } as never,
+    capture: (async () => ({})) as never
+  })
+  const log: string[] = []
+  chat.on("message", (m: ChatMessage) => {
+    if (m.role === "user") log.push(`   heard -> "${m.text}"`)
+    else log.push(`   ANSWER (${m.kind}): ${m.text.replace(/\s+/g, " ").slice(0, 110)}`)
+  })
+  const pending: Promise<void>[] = []
+  for (const line of s.lines) {
+    transcript.push(line)
+    last = { text: line, speaker: null, channel: "them", timestamp: Date.now() }
+    pending.push(chat.autoAnswer(last))
+    await sleep(GAP_MS + line.length * 55) // the pause, plus roughly the time it takes to say the next line
+  }
+  await Promise.all(pending)
+  await sleep(300)
+  const answers = chat.getHistory().filter((m) => m.role === "assistant" && m.kind === "auto").length
+  return { answers, calls: stat.calls, tokens: stat.tokens, log }
+}
+
+async function main() {
+  console.log(`model ${MODEL}, pause ${GAP_MS} ms, ${RUNS} run(s) each${process.env.SIM_DEBOUNCE_MS ? `, debounce ${process.env.SIM_DEBOUNCE_MS} ms` : ""}`)
+  let total = { answers: 0, calls: 0, tokens: 0, want: 0, right: 0, runs: 0 }
+  for (const s of SCENARIOS) {
+    for (let r = 0; r < RUNS; r++) {
+      const out = await play(s)
+      total = { answers: total.answers + out.answers, calls: total.calls + out.calls, tokens: total.tokens + out.tokens, want: total.want + s.want, right: total.right + (out.answers === s.want ? 1 : 0), runs: total.runs + 1 }
+      console.log(`
+${out.answers === s.want ? "OK  " : "MISS"} [${s.name}] run ${r + 1}: ${s.lines.length} utterances -> ${out.answers} answers (want ${s.want}), ${out.calls} AI calls, ${out.tokens} tokens`)
+      if (out.answers !== s.want || process.env.SIM_VERBOSE) for (const l of out.log) console.log(l)
+    }
+  }
+  console.log(`
+TOTAL: ${total.right} of ${total.runs} runs gave the right number of answers; ${total.answers} answers (want ${total.want}), ${total.calls} AI calls, ${total.tokens} tokens`)
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

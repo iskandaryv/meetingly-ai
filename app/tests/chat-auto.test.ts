@@ -355,6 +355,32 @@ describe("auto-answer: how many answers one question gets", () => {
     expect(calls).toHaveLength(2)
   })
 
+  it("a half-sentence the user had answered with Answer now is not glued onto the next utterance", async () => {
+    const { chat, calls, them } = setup()
+    void chat.autoAnswer(them("so how would you design a rate limiter"))
+    await tick()
+    const pressed = chat.answerLast() // overrides the check of that unpunctuated utterance
+    await tick()
+    calls[0].fail(new Error("Request was aborted."))
+    calls[1].finish("**A token bucket in Redis.**")
+    await pressed
+    await tick()
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    expect(calls.at(-1)!.heard).toBe("What is Kafka?")
+  })
+
+  it("a half-sentence whose check failed is not held either", async () => {
+    const { chat, calls, them } = setup()
+    void chat.autoAnswer(them("so how would you design"))
+    await tick()
+    calls[0].fail(Object.assign(new Error("503"), { status: 503 }))
+    await tick()
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    expect(calls.at(-1)!.heard).toBe("What is Kafka?")
+  })
+
   it("a check the user overrides with Answer now is cancelled, not left running", async () => {
     const { chat, calls, them, answers, shown } = setup()
     void chat.autoAnswer(them("What is Kafka?"))

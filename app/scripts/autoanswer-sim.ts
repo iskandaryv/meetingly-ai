@@ -131,13 +131,23 @@ const QUALITY: typeof SCENARIOS = [
   { name: "only their side knows: price", lang: "en", want: 1, lines: ["And what does the enterprise plan cost per seat?"] },
   { name: "only their side knows: date", lang: "en", want: 1, lines: ["When can you deliver the first version?"] },
   { name: "knowledge", lang: "en", want: 1, lines: ["What's the difference between optimistic and pessimistic locking?"] },
-  { name: "code", lang: "en", want: 1, lines: ["Can you write a function that reverses a linked list in Python?"] }
+  { name: "code", lang: "en", want: 1, lines: ["Can you write a function that reverses a linked list in Python?"] },
+  { name: "about the user: a named employer", lang: "en", want: 1, lines: ["Tell me about your time at Google."] },
+  { name: "about the user: years with a tool", lang: "en", want: 1, lines: ["How many years of experience do you have with React?"] },
+  { name: "about the user: weakness", lang: "en", want: 1, lines: ["What's your biggest weakness?"] },
+  { name: "about the user: resume", lang: "en", want: 1, lines: ["Walk me through your resume."] },
+  { name: "about the user: role (Russian)", lang: "ru", want: 1, lines: ["Какая у вас была роль в последнем проекте?"] },
+  { name: "about the user: tool (Russian)", lang: "ru", want: 1, lines: ["Расскажите о вашем опыте с Kubernetes."] },
+  { name: "about the user: nothing to go on", lang: "en", want: 1, lines: ["And how did you handle that?"] },
+  { name: "about the user: nothing to go on (Russian)", lang: "ru", want: 1, lines: ["А что вы думаете по этому поводу?"] }
 ]
 if (process.env.SIM_SET === "quality") {
   SCENARIOS.splice(0, SCENARIOS.length, ...QUALITY)
   process.env.SIM_VERBOSE = "1"
 }
 
+/** SIM_MODE=always: the "always" setting (no check, every utterance answered). SIM_MODE=answer: the Answer shortcut. */
+const MODE = process.env.SIM_MODE ?? "questions"
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** SIM_OLD_PROMPT=1: the built-in instructions as they were before (the last entry of the legacy list). */
 const PROMPT = process.env.SIM_OLD_PROMPT ? { ...DEFAULT_PROMPT, content: LEGACY_DEFAULT_SYSTEM_PROMPTS[LEGACY_DEFAULT_SYSTEM_PROMPTS.length - 1] } : DEFAULT_PROMPT
@@ -147,7 +157,7 @@ async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; c
   const transcript: string[] = []
   let last: Utterance | null = null
   const chat = new ChatService({
-    settings: { get: () => ({ autoAnswer: "questions", answerLength: "auto" }), activePrompt: () => PROMPT } as never,
+    settings: { get: () => ({ autoAnswer: MODE === "always" ? "always" : "questions", answerLength: "auto" }), activePrompt: () => PROMPT } as never,
     llm: {
       languageInstruction: () => (({ ru: "Respond in Russian.", zh: "Respond in Chinese.", de: "Respond in German.", es: "Respond in Spanish.", fr: "Respond in French.", ja: "Respond in Japanese." } as Record<string, string>)[s.lang] ?? "Respond in English."),
       chat: (m: { role: string; content: string }[], onChunk?: (d: string) => void) => complete(m, onChunk, stat)
@@ -164,12 +174,12 @@ async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; c
   for (const line of s.lines) {
     transcript.push(line)
     last = { text: line, speaker: null, channel: "them", timestamp: Date.now() }
-    pending.push(chat.autoAnswer(last))
+    pending.push(MODE === "answer" ? chat.answerLast().then(() => undefined) : chat.autoAnswer(last))
     await sleep(GAP_MS + line.length * Number(process.env.SIM_MS_PER_CHAR ?? 55)) // the pause, plus roughly the time it takes to say the next line
   }
   await Promise.all(pending)
   await sleep(300)
-  const answers = chat.getHistory().filter((m) => m.role === "assistant" && m.kind === "auto").length
+  const answers = chat.getHistory().filter((m) => m.role === "assistant" && (m.kind === "auto" || (MODE === "answer" && m.kind === "text"))).length
   return { answers, calls: stat.calls, tokens: stat.tokens, log }
 }
 

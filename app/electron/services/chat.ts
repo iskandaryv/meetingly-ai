@@ -67,6 +67,8 @@ export class ChatService extends EventEmitter {
   private fragment: { text: string; at: number; parts: number } | null = null
   /** How many utterances the text being checked now was joined from. */
   private parts = 1
+  /** The check that just ended was answered by the AI with "no answer needed" (not overridden, not failed). */
+  private modelSkipped = false
   /** The last failure of a hands-free check the user was told about, and how many checks failed in a row. */
   private probeFailure: { text: string; at: number } | null = null
   private probeFailures = 0
@@ -222,7 +224,9 @@ export class ChatService extends EventEmitter {
     }
     // Left unanswered and unfinished: held, to be checked again together with whatever is heard next.
     // Not for ever: after a few joins the next utterance starts fresh (about a third of real utterances end unpunctuated).
-    this.fragment = mayDecline && !message && unfinished !== "" && this.parts < FRAGMENT_MAX_PARTS ? { text, at: Date.now(), parts: this.parts } : null
+    // Only when the AI itself left it unanswered: a check the user overrode (Answer now, a typed question) or one that
+    // failed holds nothing, or the next utterance would be joined with words the user just had answered.
+    this.fragment = mayDecline && this.modelSkipped && unfinished !== "" && this.parts < FRAGMENT_MAX_PARTS ? { text, at: Date.now(), parts: this.parts } : null
     if (message) {
       this.answered = { words: wordsOf(text), at: Date.now() }
       this.emit("auto-answer", message)
@@ -241,6 +245,7 @@ export class ChatService extends EventEmitter {
     messages.push({ role: "user", content: userContent })
 
     const id = newId()
+    this.modelSkipped = false
     const probe = opts.gate ? { superseded: false, abort: new AbortController() } : null
     if (probe) this.probe = probe
     let state: "wait" | "skip" | "answer" = probe ? "wait" : "answer"
@@ -275,7 +280,10 @@ export class ChatService extends EventEmitter {
       const outcome = state as "wait" | "skip" | "answer"
       if (outcome !== "answer") {
         if (outcome === "skip" || gateDecision(reply ?? "") !== "answer" || !commit()) {
-          if (!probe?.superseded) console.info("[auto-answer] no answer needed:", (opts.heard ?? "").slice(0, 120))
+          if (!probe?.superseded) {
+            console.info("[auto-answer] no answer needed:", (opts.heard ?? "").slice(0, 120))
+            this.modelSkipped = true
+          }
           this.probeFailures = 0
           return null
         }

@@ -150,7 +150,22 @@ if (process.env.SIM_SET === "quality") {
 const MODE = process.env.SIM_MODE ?? "questions"
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** SIM_OLD_PROMPT=1: the built-in instructions as they were before (the last entry of the legacy list). */
-const PROMPT = process.env.SIM_OLD_PROMPT ? { ...DEFAULT_PROMPT, content: LEGACY_DEFAULT_SYSTEM_PROMPTS[LEGACY_DEFAULT_SYSTEM_PROMPTS.length - 1] } : DEFAULT_PROMPT
+const BASE_PROMPT = process.env.SIM_OLD_PROMPT ? { ...DEFAULT_PROMPT, content: LEGACY_DEFAULT_SYSTEM_PROMPTS[LEGACY_DEFAULT_SYSTEM_PROMPTS.length - 1] } : DEFAULT_PROMPT
+/**
+ * SIM_NOTES=1: the user has filled in background notes (a short CV and a price list). Answers must use these facts,
+ * state a price or date that is written here instead of promising it later, and invent nothing beyond them.
+ */
+const NOTES = `About me: Anna Petrova, backend engineer, 6 years of experience.
+- Yandex, 2018-2022: payments team, Go and PostgreSQL.
+- Booking.com, 2022-now: senior engineer. Led the move of the payments service to Kubernetes (3 years with it); deploys went from 40 minutes to 6.
+- Left Yandex to work on a larger international product.
+- React: about 1 year, internal admin tools only.
+- Salary expectation: 95,000 EUR a year.
+
+Our product (I also run sales calls for my side project, Ledgerly):
+- Enterprise plan: 49 USD per seat per month, billed yearly, minimum 20 seats.
+- First version for a new customer: 6 weeks after the contract is signed.`
+const PROMPT = process.env.SIM_NOTES ? { ...BASE_PROMPT, notes: NOTES } : BASE_PROMPT
 
 async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; calls: number; tokens: number; log: string[] }> {
   const stat: Stat = { calls: 0, tokens: 0 }

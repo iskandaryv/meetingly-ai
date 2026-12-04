@@ -81,3 +81,31 @@ describe("buildReportPrompt", () => {
     }
   })
 })
+
+describe("a report that can't be made", () => {
+  const meeting = (): Meeting => ({
+    id: "m1", title: "Sync", startTime: 0, endTime: 60000, duration: 60000, transcript: [], fullTranscriptText: "Them: hello there, how are you",
+    language: "en", status: "processing", createdAt: 0, updatedAt: 0
+  })
+  const run = async (err: unknown) => {
+    const { ReportGenerator } = await import("../electron/services/reports")
+    const store = new Map<string, Meeting>([["m1", meeting()]])
+    const reports = new ReportGenerator({
+      llm: { chat: async () => { throw err } } as never,
+      meetings: { get: (id: string) => store.get(id), save: (m: Meeting) => void store.set(m.id, m), list: () => [...store.values()] } as never,
+      settings: { get: () => ({ outputLanguage: "en" }) } as never
+    })
+    return reports.generate("m1")
+  }
+
+  it("the plan's reports for today are used up: saved without a report, not as failed", async () => {
+    const saved = await run(Object.assign(new Error("429"), { status: 429, error: { code: "reports_limit", message: "You've used today's 1 meeting reports.", plan: "free" } }))
+    expect(saved?.status).toBe("completed")
+    expect(saved?.summary).toBeUndefined()
+  })
+
+  it("a real failure is still marked failed", async () => {
+    const saved = await run(Object.assign(new Error("503"), { status: 503 }))
+    expect(saved?.status).toBe("failed")
+  })
+})

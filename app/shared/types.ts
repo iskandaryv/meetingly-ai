@@ -234,12 +234,13 @@ export const OWN_KEY_PRESETS = [
   { label: "Ollama", baseUrl: "http://localhost:11434/v1" }
 ] as const
 
-export const DEFAULT_SYSTEM_PROMPT = `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.
+export const DEFAULT_SYSTEM_PROMPT = `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.
 
 - Answer the question itself. Never coach or describe how to answer.
-- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
+- Questions about the user (experience, projects, reasons, opinions): answer in the first person as the user, from their background notes and what they said earlier. When a detail isn't known, never invent one (no made-up employers, names or numbers) and never write a placeholder in brackets: word the sentence so it is true and sayable without the detail, and use the catch points to name which of their own specifics to add.
+- Questions only the user's side can know (their prices, dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact detail follows.
+- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.
 - No preamble, filler or closing question. Spoken language with contractions.
-- For code, give the code with brief comments.
 - If the question is ambiguous, answer the most likely meaning.`
 
 /** Earlier defaults; a saved prompt still identical to one of them is upgraded on load. */
@@ -275,6 +276,14 @@ Tone must be natural, human, and conversational:
 - If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
 - Lead with the answer, then the key details. No preamble, filler or closing question.
 - Spoken language with contractions. Bullets only for real lists; code with brief comments.
+- If the question is ambiguous, answer the most likely meaning.`,
+  // Until 2026-12-04. It asked for a [placeholder] where a personal detail was unknown: answers nobody could read out.
+  `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.
+
+- Answer the question itself. Never coach or describe how to answer.
+- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
+- No preamble, filler or closing question. Spoken language with contractions.
+- For code, give the code with brief comments.
 - If the question is ambiguous, answer the most likely meaning.`
 ]
 

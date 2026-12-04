@@ -205,12 +205,13 @@ export class ChatService extends EventEmitter {
     const answer = "answer it directly: give the answer itself, ready to say out loud, never advice about how to answer"
     // One spoken question often arrives as several utterances (a pause inside it), followed by words that ask nothing
     // ("take your time", "go on"). Each used to get its own answer: 2-3 answers to one question (2026-12-04).
-    // The speech models end a sentence with punctuation; an utterance without it was closed by a pause, often mid-sentence.
+    // About a third of real utterances end without punctuation (measured 2026-12-04): some are cut mid-sentence by a
+    // pause, most are complete. A missed question is worse than a repeated answer, so the hint leans towards answering.
     const unfinished = SENTENCE_END.test(text)
       ? ""
-      : ` The speaker stopped here without ending the sentence, so more may follow: answer only if this is already a complete question or request on its own.`
+      : ` It has no punctuation at the end, so the sentence may or may not be finished: if it already reads as a complete question or request, answer it; reply ${SKIP_TOKEN} only if it clearly breaks off mid-sentence or asks nothing.`
     const ask = mayDecline
-      ? `Heard in the meeting: "${text}"\n\nIf this asks the user something new or calls for a new reply from them (a question, a request, a task, in any language), ${answer}. When it finishes a question that began just before it in the transcript, answer that whole question. Reply with exactly ${SKIP_TOKEN} and nothing else in every other case: small talk or a plain statement; a sentence that breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).${unfinished}`
+      ? `Heard in the meeting: "${text}"\n\nDecide whether the user now owes a reply that has not been given yet. If any part of this is a question, a request or a task for the user (in any language) that has not been answered above, ${answer}; filler or waiting words around it change nothing. When it finishes a question that began just before it in the transcript, answer that whole question. Otherwise reply with exactly ${SKIP_TOKEN} and nothing else: small talk or a plain statement; a sentence that clearly breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).${unfinished}`
       : `Heard in the meeting: "${text}"\n\nThe user wants an answer to this: ${answer}.`
     this.checkingUnfinished = mayDecline && unfinished !== ""
     let message: ChatMessage | null

@@ -4,7 +4,7 @@
 //   run where the gateway key is (the relay's env on Voyra): node autoanswer-sim.cjs [runs] [gapMs]
 // Env: UPSTREAM_BASE_URL, UPSTREAM_API_KEY, SIM_MODEL (default gpt-5.6-luna), SIM_DEBOUNCE_MS (for the fixed build).
 import { ChatService } from "../electron/services/chat"
-import { DEFAULT_PROMPT, type ChatMessage, type Utterance } from "../shared/types"
+import { DEFAULT_PROMPT, LEGACY_DEFAULT_SYSTEM_PROMPTS, type ChatMessage, type Utterance } from "../shared/types"
 
 const BASE = process.env.UPSTREAM_BASE_URL!
 const KEY = process.env.UPSTREAM_API_KEY!
@@ -117,15 +117,37 @@ const UNPUNCTUATED: typeof SCENARIOS = [
   { name: "sales: unpunctuated question about price", lang: "en", want: 1, lines: ["and what does the enterprise plan cost per seat"] }
 ]
 if (process.env.SIM_SET === "4") SCENARIOS.splice(0, SCENARIOS.length, ...UNPUNCTUATED)
+if (process.env.SIM_SET === "all") SCENARIOS.push(...HOLDOUT, ...FINAL, ...UNPUNCTUATED)
+
+/**
+ * SIM_SET=quality: what the answers themselves say with the built-in instructions and no background notes (most
+ * accounts). Printed in full, to be read: no brackets to fill in, nothing invented, sayable as is.
+ */
+const QUALITY: typeof SCENARIOS = [
+  { name: "about the user: project", lang: "en", want: 1, lines: ["Tell me about a project you are proud of."] },
+  { name: "about the user: leaving", lang: "en", want: 1, lines: ["Why did you leave your last job?"] },
+  { name: "about the user: salary", lang: "en", want: 1, lines: ["What's your salary expectation?"] },
+  { name: "about the user: introduction (Russian)", lang: "ru", want: 1, lines: ["Расскажите немного о себе."] },
+  { name: "only their side knows: price", lang: "en", want: 1, lines: ["And what does the enterprise plan cost per seat?"] },
+  { name: "only their side knows: date", lang: "en", want: 1, lines: ["When can you deliver the first version?"] },
+  { name: "knowledge", lang: "en", want: 1, lines: ["What's the difference between optimistic and pessimistic locking?"] },
+  { name: "code", lang: "en", want: 1, lines: ["Can you write a function that reverses a linked list in Python?"] }
+]
+if (process.env.SIM_SET === "quality") {
+  SCENARIOS.splice(0, SCENARIOS.length, ...QUALITY)
+  process.env.SIM_VERBOSE = "1"
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** SIM_OLD_PROMPT=1: the built-in instructions as they were before (the last entry of the legacy list). */
+const PROMPT = process.env.SIM_OLD_PROMPT ? { ...DEFAULT_PROMPT, content: LEGACY_DEFAULT_SYSTEM_PROMPTS[LEGACY_DEFAULT_SYSTEM_PROMPTS.length - 1] } : DEFAULT_PROMPT
 
 async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; calls: number; tokens: number; log: string[] }> {
   const stat: Stat = { calls: 0, tokens: 0 }
   const transcript: string[] = []
   let last: Utterance | null = null
   const chat = new ChatService({
-    settings: { get: () => ({ autoAnswer: "questions", answerLength: "auto" }), activePrompt: () => DEFAULT_PROMPT } as never,
+    settings: { get: () => ({ autoAnswer: "questions", answerLength: "auto" }), activePrompt: () => PROMPT } as never,
     llm: {
       languageInstruction: () => (({ ru: "Respond in Russian.", zh: "Respond in Chinese.", de: "Respond in German.", es: "Respond in Spanish.", fr: "Respond in French.", ja: "Respond in Japanese." } as Record<string, string>)[s.lang] ?? "Respond in English."),
       chat: (m: { role: string; content: string }[], onChunk?: (d: string) => void) => complete(m, onChunk, stat)
@@ -136,7 +158,7 @@ async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; c
   const log: string[] = []
   chat.on("message", (m: ChatMessage) => {
     if (m.role === "user") log.push(`   heard -> "${m.text}"`)
-    else log.push(`   ANSWER (${m.kind}): ${m.text.replace(/\s+/g, " ").slice(0, 110)}`)
+    else log.push(`   ANSWER (${m.kind}): ${m.text.replace(/\s+/g, " ").slice(0, process.env.SIM_SET === "quality" ? 900 : 110)}`)
   })
   const pending: Promise<void>[] = []
   for (const line of s.lines) {
@@ -152,19 +174,30 @@ async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; c
 }
 
 async function main() {
-  console.log(`model ${MODEL}, pause ${GAP_MS} ms, ${RUNS} run(s) each${process.env.SIM_DEBOUNCE_MS ? `, debounce ${process.env.SIM_DEBOUNCE_MS} ms` : ""}`)
-  let total = { answers: 0, calls: 0, tokens: 0, want: 0, right: 0, runs: 0 }
-  for (const s of SCENARIOS) {
-    for (let r = 0; r < RUNS; r++) {
+  console.log(`model ${MODEL}, pause ${GAP_MS} ms, ${Number(process.env.SIM_MS_PER_CHAR ?? 55)} ms per character, ${RUNS} run(s) each, ${SCENARIOS.length} scenarios`)
+  const total = { answers: 0, calls: 0, tokens: 0, want: 0, right: 0, runs: 0, missed: 0, extra: 0 }
+  // Several conversations at once (each is its own ChatService); results print as they finish.
+  const jobs = SCENARIOS.flatMap((s) => Array.from({ length: RUNS }, (_, r) => ({ s, r })))
+  let next = 0
+  const worker = async () => {
+    while (next < jobs.length) {
+      const { s, r } = jobs[next++]
       const out = await play(s)
-      total = { answers: total.answers + out.answers, calls: total.calls + out.calls, tokens: total.tokens + out.tokens, want: total.want + s.want, right: total.right + (out.answers === s.want ? 1 : 0), runs: total.runs + 1 }
-      console.log(`
-${out.answers === s.want ? "OK  " : "MISS"} [${s.name}] run ${r + 1}: ${s.lines.length} utterances -> ${out.answers} answers (want ${s.want}), ${out.calls} AI calls, ${out.tokens} tokens`)
-      if (out.answers !== s.want || process.env.SIM_VERBOSE) for (const l of out.log) console.log(l)
+      total.answers += out.answers
+      total.calls += out.calls
+      total.tokens += out.tokens
+      total.want += s.want
+      total.runs++
+      if (out.answers === s.want) total.right++
+      else if (out.answers < s.want) total.missed++
+      else total.extra++
+      const lines = [`${out.answers === s.want ? "OK  " : out.answers < s.want ? "MISSED" : "EXTRA"} [${s.name}] run ${r + 1}: ${s.lines.length} utterances -> ${out.answers} answers (want ${s.want})`]
+      if (out.answers !== s.want || process.env.SIM_VERBOSE) lines.push(...out.log)
+      console.log(lines.join("\n"))
     }
   }
-  console.log(`
-TOTAL: ${total.right} of ${total.runs} runs gave the right number of answers; ${total.answers} answers (want ${total.want}), ${total.calls} AI calls, ${total.tokens} tokens`)
+  await Promise.all(Array.from({ length: Number(process.env.SIM_PARALLEL ?? 6) }, worker))
+  console.log(`\nTOTAL: ${total.right} of ${total.runs} runs right; ${total.missed} with a question left unanswered, ${total.extra} with an extra answer; ${total.calls} AI calls, ${total.tokens} tokens`)
 }
 
 main().catch((e) => {

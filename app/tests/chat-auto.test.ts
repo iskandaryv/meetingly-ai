@@ -219,14 +219,14 @@ describe("auto-answer: how many answers one question gets", () => {
     const { chat, calls, them } = setup()
     void chat.autoAnswer(them("So how would you design,"))
     await tick()
-    expect(calls[0].messages.at(-1)!.content).toContain("without ending the sentence")
+    expect(calls[0].messages.at(-1)!.content).toContain("no punctuation at the end")
     calls[0].finish(SKIP_TOKEN)
     await tick()
     void chat.autoAnswer(them("a rate limiter for a public API?"))
     await tick()
     // The half-sentence that got no answer is checked again together with its rest, as one question.
     expect(calls[1].heard).toBe("So how would you design, a rate limiter for a public API?")
-    expect(calls[1].messages.at(-1)!.content).not.toContain("without ending the sentence")
+    expect(calls[1].messages.at(-1)!.content).not.toContain("no punctuation at the end")
   })
 
   it("a half-sentence is not carried into an utterance that comes much later, or after it was answered", async () => {

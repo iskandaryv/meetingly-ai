@@ -7,6 +7,8 @@ import { DEFAULT_PROMPT, type ChatMessage, type Utterance } from "../shared/type
 interface Call {
   heard: string
   task: string
+  /** Aborted when the app cancelled this call. */
+  signal?: AbortSignal
   messages: { role: string; content: string }[]
   finish: (reply: string) => void
   fail: (err: unknown) => void
@@ -17,12 +19,13 @@ function setup(over: { autoAnswer?: "off" | "questions" | "always"; last?: Utter
   const state = { last: over.last ?? null as Utterance | null }
   const llm = {
     languageInstruction: () => "Respond in English.",
-    chat: (messages: { role: string; content: string }[], onChunk: ((d: string) => void) | undefined, task: string) =>
+    chat: (messages: { role: string; content: string }[], onChunk: ((d: string) => void) | undefined, task: string, signal?: AbortSignal) =>
       new Promise<{ text: string; tokens: number }>((resolve, reject) => {
         const ask = messages[messages.length - 1].content
         calls.push({
           heard: /Heard in the meeting: "([\s\S]*?)"\n/.exec(ask)?.[1] ?? ask,
           task,
+          signal,
           messages,
           finish: (reply) => {
             onChunk?.(reply)
@@ -271,12 +274,102 @@ describe("auto-answer: how many answers one question gets", () => {
     expect(errors).toHaveLength(1)
     expect(errors[0].text).toContain("Auto-answer is paused.")
     expect(errors[0].text).toContain("usage limit")
-    // Another reason is said too.
-    void chat.autoAnswer(them("What is a consumer group?"))
+  })
+
+  it("server or network trouble is said only after three checks failed in a row; a check that works resets the count", async () => {
+    const { chat, calls, them, shown } = setup()
+    const down = () => Object.assign(new Error("503"), { status: 503 })
+    const errors = () => shown.filter((m) => m.kind === "error")
+    const hear = async (text: string, outcome: "fail" | "skip") => {
+      void chat.autoAnswer(them(text))
+      await tick()
+      if (outcome === "fail") calls.at(-1)!.fail(down())
+      else calls.at(-1)!.finish(SKIP_TOKEN)
+      await tick()
+    }
+    await hear("What is Kafka?", "fail")
+    await hear("And what is a partition?", "fail")
+    expect(errors()).toHaveLength(0) // a blip: the next utterance is checked anyway
+    await hear("Nice weather today.", "skip")
+    await hear("How do offsets work?", "fail")
+    await hear("What is a consumer group?", "fail")
+    expect(errors()).toHaveLength(0)
+    await hear("And what is a broker?", "fail")
+    expect(errors()).toHaveLength(1)
+    expect(errors()[0].text).toContain("Auto-answer is paused.")
+  })
+
+  it("never reports 'busy' or 'slow down', and doesn't say 'paused' twice for the listening limit", async () => {
+    const { chat, calls, them, shown } = setup()
+    const refuse = (code: string, message: string) => Object.assign(new Error("429"), { status: 429, error: { code, message, plan: "free", hours: 0.5 } })
+    for (const code of ["busy", "rate_limit", "busy", "rate_limit"]) {
+      void chat.autoAnswer(them(`Question about ${code} number ${calls.length}?`))
+      await tick()
+      calls.at(-1)!.fail(refuse(code, "x"))
+      await tick()
+    }
+    expect(shown.filter((m) => m.kind === "error")).toHaveLength(0)
+    void chat.autoAnswer(them("What is Kafka?"))
     await tick()
-    calls.at(-1)!.fail(Object.assign(new Error("503"), { status: 503 }))
+    calls.at(-1)!.fail(refuse("listening_limit", "Live suggestions and auto-answer are paused: today's 0.5 hours are used up."))
     await tick()
-    expect(shown.filter((m) => m.kind === "error")).toHaveLength(2)
+    const errors = shown.filter((m) => m.kind === "error")
+    expect(errors).toHaveLength(1)
+    expect(errors[0].text.match(/paused/g)).toHaveLength(1)
+  })
+
+  it("the short rest of a half-sentence that arrives while the half is still being checked is not lost", async () => {
+    const { chat, calls, them } = setup()
+    void chat.autoAnswer(them("explain the difference between TCP and"))
+    await tick()
+    void chat.autoAnswer(them("UDP")) // arrives before the check of the first half is back
+    await tick()
+    expect(calls).toHaveLength(1)
+    calls[0].finish(SKIP_TOKEN)
+    await tick()
+    expect(calls).toHaveLength(2)
+    expect(calls[1].heard).toBe("explain the difference between TCP and UDP")
+  })
+
+  it("a short utterance heard during a check that then answers is dropped, not sent on its own", async () => {
+    const { chat, calls, them, answers } = setup()
+    void chat.autoAnswer(them("so what is Kafka"))
+    await tick()
+    void chat.autoAnswer(them("Hm."))
+    await tick()
+    calls[0].finish("**Kafka is a log.**")
+    await tick()
+    expect(calls).toHaveLength(1)
+    expect(answers()).toHaveLength(1)
+  })
+
+  it("clearing the chat forgets what was just answered: the same question can be asked again", async () => {
+    const { chat, calls, them } = setup()
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    calls[0].finish("**Kafka is a log.**")
+    await tick()
+    chat.clear()
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    expect(calls).toHaveLength(2)
+  })
+
+  it("a check the user overrides with Answer now is cancelled, not left running", async () => {
+    const { chat, calls, them, answers, shown } = setup()
+    void chat.autoAnswer(them("What is Kafka?"))
+    await tick()
+    expect(calls[0].signal?.aborted).toBe(false)
+    const pressed = chat.answerLast()
+    await tick()
+    expect(calls[0].signal?.aborted).toBe(true)
+    expect(calls[1].signal).toBeUndefined() // the visible answer is not cancelled this way
+    calls[0].fail(new Error("Request was aborted."))
+    calls[1].finish("**Kafka is a log.**")
+    await pressed
+    await tick()
+    expect(answers()).toHaveLength(1)
+    expect(shown.filter((m) => m.kind === "error")).toHaveLength(0) // a cancelled check is not a failure
   })
 
   it("always mode answers every utterance, fragments included", async () => {

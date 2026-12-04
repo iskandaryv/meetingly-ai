@@ -100,6 +100,24 @@ const FINAL: typeof SCENARIOS = [
 ]
 if (process.env.SIM_SET === "3") SCENARIOS.splice(0, SCENARIOS.length, ...FINAL)
 
+/**
+ * SIM_SET=4: nothing ends in punctuation, as about a third of real utterances don't. Complete questions must still be
+ * answered (a missed question is worse than a repeated answer), statements must not be.
+ */
+const UNPUNCTUATED: typeof SCENARIOS = [
+  { name: "complete question, no punctuation", lang: "en", want: 1, lines: ["what would you say is your biggest weakness"] },
+  { name: "long complete question, no punctuation", lang: "en", want: 1, lines: ["so in your previous role you mentioned working with microservices can you walk me through how you handled communication between the services"] },
+  { name: "request, no punctuation", lang: "en", want: 1, lines: ["tell me about a time you had to deal with a difficult stakeholder"] },
+  { name: "statement, then question, no punctuation", lang: "en", want: 1, lines: ["we mostly work with postgres here", "how comfortable are you with writing complex sql queries"] },
+  { name: "two statements, no punctuation", lang: "en", want: 0, lines: ["the team is fully remote", "we have standups every morning at nine"] },
+  { name: "question, then statement, no punctuation", lang: "en", want: 1, lines: ["how would you approach debugging a memory leak in production", "we had one of those last month"] },
+  { name: "Russian complete question, no punctuation", lang: "ru", want: 1, lines: ["какой у вас опыт работы с высоконагруженными системами"] },
+  { name: "Japanese complete question, no punctuation", lang: "ja", want: 1, lines: ["前職ではどのようなプロジェクトを担当していましたか"] },
+  { name: "three unpunctuated statements, then a question", lang: "en", want: 1, lines: ["okay so let me explain the setup", "we have a monolith written in java", "it talks to an oracle database", "how would you start breaking it into services"] },
+  { name: "sales: unpunctuated question about price", lang: "en", want: 1, lines: ["and what does the enterprise plan cost per seat"] }
+]
+if (process.env.SIM_SET === "4") SCENARIOS.splice(0, SCENARIOS.length, ...UNPUNCTUATED)
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; calls: number; tokens: number; log: string[] }> {
@@ -125,7 +143,7 @@ async function play(s: (typeof SCENARIOS)[number]): Promise<{ answers: number; c
     transcript.push(line)
     last = { text: line, speaker: null, channel: "them", timestamp: Date.now() }
     pending.push(chat.autoAnswer(last))
-    await sleep(GAP_MS + line.length * 55) // the pause, plus roughly the time it takes to say the next line
+    await sleep(GAP_MS + line.length * Number(process.env.SIM_MS_PER_CHAR ?? 55)) // the pause, plus roughly the time it takes to say the next line
   }
   await Promise.all(pending)
   await sleep(300)

@@ -236,12 +236,13 @@ export const OWN_KEY_PRESETS = [
   { label: "Ollama", baseUrl: "http://localhost:11434/v1" }
 ] as const
 
-export const DEFAULT_SYSTEM_PROMPT = `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.
+export const DEFAULT_SYSTEM_PROMPT = `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.
 
 - Answer the question itself. Never coach or describe how to answer.
-- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
+- Questions about the user (experience, projects, reasons, opinions, expectations): answer in the first person as the user, from their background notes and what they said earlier. Always give a complete answer they can say as it is. Never invent a specific (no made-up employers, names or numbers), never write a placeholder in brackets, and never say that you lack context or ask what they mean: where a specific isn't known, word the sentence so it is true without it, and use the catch points to name which of their own specifics to add.
+- Questions about the user's company, product or offer (prices, delivery dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact number follows. This never applies to the user's own history.
+- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.
 - No preamble, filler or closing question. Spoken language with contractions.
-- For code, give the code with brief comments.
 - If the question is ambiguous, answer the most likely meaning.`
 
 /** Earlier defaults; a saved prompt still identical to one of them is upgraded on load. */
@@ -277,6 +278,14 @@ Tone must be natural, human, and conversational:
 - If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
 - Lead with the answer, then the key details. No preamble, filler or closing question.
 - Spoken language with contractions. Bullets only for real lists; code with brief comments.
+- If the question is ambiguous, answer the most likely meaning.`,
+  // Until 2026-12-04. It asked for a [placeholder] where a personal detail was unknown: answers nobody could read out.
+  `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.
+
+- Answer the question itself. Never coach or describe how to answer.
+- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.
+- No preamble, filler or closing question. Spoken language with contractions.
+- For code, give the code with brief comments.
 - If the question is ambiguous, answer the most likely meaning.`
 ]
 
@@ -481,6 +490,8 @@ export interface PlanState {
   limits?: PlanUsage
   /** When today's counts reset (midnight UTC). */
   resetAt?: string
+  /** "week" when the answer counts are this week's (Free, relay 2.5.0): they come back on Monday 00:00 UTC. */
+  answersPer?: "day" | "week"
 }
 
 /**

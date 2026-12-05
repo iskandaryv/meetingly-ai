@@ -172,7 +172,10 @@ export function registerIpc(deps: IpcDeps): void {
     fitPanel()
     // Audio capture lives in the panel: it must exist (shown or not) whenever a session runs.
     if (state.status !== "idle") windows.ensure("chat")
-    else suggestions.reset()
+    else {
+      suggestions.reset()
+      chat.resetHeard() // a new session starts with nothing heard: no half-sentence to join, nothing "just answered"
+    }
     windows.broadcast("session:state", state)
   })
   session.on("transcript", (event) => windows.broadcast("session:transcript", event))

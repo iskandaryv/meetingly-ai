@@ -20,6 +20,9 @@ const SECTIONS = {
   topics: "TOPICS"
 } as const
 
+/** Relay refusals that mean "no report on this plan today", not a failure. */
+const REPORT_LIMIT_CODES = new Set(["reports_limit", "daily_limit", "account_required"])
+
 /** Turns a finished meeting transcript into a structured summary. */
 export class ReportGenerator {
   constructor(private readonly deps: Deps) {}
@@ -65,8 +68,16 @@ export class ReportGenerator {
         summary
       })
     } catch (err) {
-      console.error("[reports] generation failed:", err)
-      this.deps.meetings.save({ ...meeting, status: "failed" })
+      // The plan's reports for today are used up (Free: one a day): nothing failed. The meeting and its transcript are
+      // saved without a report, not under a red "Failed" (209 meetings in two weeks looked broken this way, 2026-12).
+      const code = (err as { error?: { code?: string } })?.error?.code ?? ""
+      if (REPORT_LIMIT_CODES.has(code)) {
+        console.info("[reports] no report:", code)
+        this.deps.meetings.save({ ...meeting, status: "completed", summary: undefined })
+      } else {
+        console.error("[reports] generation failed:", err)
+        this.deps.meetings.save({ ...meeting, status: "failed" })
+      }
     }
     return this.deps.meetings.get(meetingId)
   }

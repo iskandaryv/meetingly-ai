@@ -95,3 +95,17 @@ test("Lite sits between Free and Pro, is paid (auto-answer, no network cap) and 
   assert.equal(over.code, "answers_limit")
   assert.match(over.message, /today's 150 answers\. Upgrade to Pro/)
 })
+
+test("free answers are 50 a week (Monday UTC); other plans and other budgets keep their daily numbers", async () => {
+  const { checkBudget, WEEKLY } = await import("./plans.mjs")
+  const zero = { requests: 0, answers: 0, vision: 0, listening: 0, reports: 0, tokens: 0, audioMinutes: 0 }
+  assert.equal(WEEKLY.free.answers, 50)
+  assert.equal(checkBudget("free", zero, "answer", { answers: 49 }), null)
+  const over = checkBudget("free", zero, "answer", { answers: 50 })
+  assert.equal(over.code, "week_answers_limit")
+  assert.match(over.message, /this week's 50 free answers.*Monday/)
+  // The weekly count doesn't touch Free's other daily budgets, or paid plans.
+  assert.equal(checkBudget("free", zero, "vision", { answers: 50 }), null)
+  assert.equal(checkBudget("pro", zero, "answer", { answers: 999 }), null)
+  assert.equal(checkBudget("lite", { ...zero, answers: 150 }, "answer", { answers: 0 }).code, "answers_limit")
+})

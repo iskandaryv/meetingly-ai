@@ -71,18 +71,18 @@ ${key}`
     return { client: this.own.client, model: own.model, headers: {}, own }
   }
 
-  /** Chat completion; streams through `onChunk` when provided. */
-  async chat(messages: LlmMessage[], onChunk?: (delta: string) => void, task: LlmTask = "answer"): Promise<LlmResult> {
+  /** Chat completion; streams through `onChunk` when provided. `signal` cancels it (the relay then stops the model too). */
+  async chat(messages: LlmMessage[], onChunk?: (delta: string) => void, task: LlmTask = "answer", signal?: AbortSignal): Promise<LlmResult> {
     const route = this.route(task)
     const params = { model: route.model, messages, ...(route.own ? reasoningFor(route.model) : {}) }
     try {
       if (!onChunk) {
-        const res = await route.client.chat.completions.create(params, { headers: route.headers })
+        const res = await route.client.chat.completions.create(params, { headers: route.headers, signal })
         return { text: res.choices[0]?.message?.content ?? "", tokens: res.usage?.total_tokens ?? 0 }
       }
       const stream = await route.client.chat.completions.create(
         { ...params, stream: true, stream_options: { include_usage: true } },
-        { headers: route.headers }
+        { headers: route.headers, signal }
       )
       let text = ""
       let tokens = 0
@@ -174,6 +174,8 @@ function relayMessage(e: RelayError): string {
     case "answers_limit":
       if (e.plan === "unlimited") return t("You've reached today's fair-use limit of answers. It resets at midnight UTC.")
       return (e.plan === "pro" || e.plan === "lite" ? t("You've used today's {n} answers.", { n }) : t("You've used today's {n} free answers.", { n })) + upgrade
+    case "week_answers_limit":
+      return t("You've used this week's {n} free answers. They come back on Monday (UTC).", { n }) + upgrade
     case "listening_limit":
       return t("Live suggestions and auto-answer are paused: today's {hours} hours are used up. Questions you ask still work.", { hours: e.hours ?? "" }) + upgrade
     case "vision_limit":

@@ -11,7 +11,7 @@ DEST=/opt/$NAME
 ssh "$HOST" "id meetingly >/dev/null 2>&1 || useradd --system --home $DEST --shell /sbin/nologin meetingly
 mkdir -p $DEST /var/lib/$NAME && chown meetingly:meetingly /var/lib/$NAME"
 
-tar czf - -C "$(dirname "$0")" --exclude node_modules --exclude usage.json --exclude '*.test.mjs' . | ssh "$HOST" "tar xzf - -C $DEST"
+tar czf - -C "$(dirname "$0")" --exclude node_modules --exclude usage.json --exclude usage-week.json --exclude '*.test.mjs' . | ssh "$HOST" "tar xzf - -C $DEST"
 
 ssh "$HOST" "set -e
 cd $DEST && npm ci --omit=dev --no-audit --no-fund && chown -R meetingly:meetingly $DEST

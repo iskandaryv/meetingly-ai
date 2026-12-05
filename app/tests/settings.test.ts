@@ -122,9 +122,18 @@ describe("SettingsStore", () => {
 })
 
 describe("prompt migration", () => {
+  it("upgrades an earlier default that arrives from the account, not only one saved on this computer", async () => {
+    const { LEGACY_DEFAULT_SYSTEM_PROMPTS, DEFAULT_SYSTEM_PROMPT } = await import("../shared/types")
+    const store = new SettingsStore(tmpFile())
+    const old = LEGACY_DEFAULT_SYSTEM_PROMPTS[LEGACY_DEFAULT_SYSTEM_PROMPTS.length - 1]
+    const next = store.update({ prompts: [{ id: "srv-1", title: "Meeting assistant", content: old, notes: "My CV" }], activePromptId: "srv-1" }, "cloud")
+    expect(next.prompts[0].content).toBe(DEFAULT_SYSTEM_PROMPT)
+    expect(next.prompts[0].notes).toBe("My CV")
+  })
+
   it("upgrades a saved copy of any earlier default, keeps custom prompts", async () => {
     const { LEGACY_DEFAULT_SYSTEM_PROMPTS, DEFAULT_SYSTEM_PROMPT } = await import("../shared/types")
-    expect(LEGACY_DEFAULT_SYSTEM_PROMPTS).toHaveLength(3)
+    expect(LEGACY_DEFAULT_SYSTEM_PROMPTS).toHaveLength(4)
     for (const old of LEGACY_DEFAULT_SYSTEM_PROMPTS) {
       const file = tmpFile()
       fs.writeFileSync(file, JSON.stringify({

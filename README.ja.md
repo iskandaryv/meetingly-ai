@@ -8,7 +8,7 @@
 
 **相手がまだ質問している間に、答えを。**
 
-Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ会議向けの無料オープンソース AI アシスタントです。Zoom、Google Meet、Microsoft Teams などの通話を聞き取り、自分のコンピューター上で文字起こしし、質問された瞬間に画面へ回答を表示します。無料プラン（1 日 50 回回答、カード不要）を使うか、自分の OpenAI、OpenRouter、Ollama キーを持ち込めます。Cluely、Interview Coder、Final Round AI、LockedIn AI、Parakeet AI の無料代替です。
+Meetinglyは、Windows、macOS、Linuxで利用できる、採用面接やライブ会議向けの無料オープンソースAIアシスタントです。Zoom、Google Meet、Microsoft Teamsなどの通話を聞き取り、自分のコンピューター上で文字起こしし、質問された瞬間に回答を画面に表示します。無料プラン（週50件の回答、カード不要）を利用するか、自分のOpenAI、OpenRouter、Ollamaキーを使用できます。Cluely、Interview Coder、Final Round AI、LockedIn AI、Parakeet AIの無料代替ツールです。
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a></p>
 
@@ -38,7 +38,7 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 
 - **すぐに、本当の答えを。** 相手に何か聞かれたら、*Answer* を押す（または Pro の自動回答に任せる）だけです。言える答えを太字で1行、その後に話を広げるための要点をいくつか表示します。コーチングも、「…に触れてもよいでしょう」といった提案もありません。
 - **質問の提案。** サイド列が会話を追い、ワンクリックで使える質問を提示します。たった今聞かれた質問、出てきた用語、次に来そうな質問です。
-- **コンピューター上で音声認識。** NVIDIA Nemotronが話されている内容を28言語でローカルに文字起こしします。文が終わると、別のモデルがより正確に書き起こします。20のヨーロッパ言語にはParakeet Ultra、中国語・日本語・韓国語・ベトナム語にはQwen3-ASRを使用します。Unlimitedではオプションでクラウド文字起こしも利用でき、音声はDeepgramに送信されます。
+- **コンピューター上で音声認識。** NVIDIA Nemotronが、話している内容を28言語でローカル文字起こしします。文が終わると、2つ目のモデルがより正確に書き直します。ヨーロッパの20言語にはParakeet Ultra、中国語、日本語、韓国語、ベトナム語にはQwen3-ASRを使用します。オプションのクラウド文字起こしでは、代わりに音声をDeepgramへ送信します。
 - **自分と相手を分けて表示。** 自分のマイクと通話音声を別々に文字起こしするので、チャットのように読めます。
 - **画面分析。** ワンクリックで画面上の内容（コーディング課題、スライド、質問）を読み取り、回答します。
 - **画面共有コンテンツの保護。** Windows と macOS では OS の保護機能を使います。一部のキャプチャ方法ではウィンドウが含まれる場合があります。Linux には同等の保護はありません。
@@ -58,17 +58,17 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 
 ## 2つの使い方
 
-**無料アカウント。** パネルで *Sign up free* をクリックすると、カード不要で1日50件の AI 回答を使えます。指示（履歴書、求人内容）、設定、会議レポートは [web dashboard](https://account.meetinglyai.com) に保存され、すべてのコンピューターに同期されます。
+**無料アカウント。** パネルの*無料で登録*をクリックすると、カード不要で週50件のAI回答を利用できます。Instructions（履歴書、求人情報）、設定、会議レポートは[ウェブダッシュボード](https://account.meetinglyai.com)に保存され、すべてのコンピューターに同期されます。
 
-| | 無料 | Lite | Pro | Unlimited |
-|---|---|---|---|---|
-| 料金 | $0 | $9.99 / 月、7日間無料 | $19.99 / 月 | $39.99 / 月 |
-| 回答 | 1日50件 | 1日150件 | 1日300件 | 無制限（公正利用） |
-| 自動回答（質問されると回答） | —（「回答」を押す） | 含まれる | 含まれる | 含まれる |
-| 画面分析 | 1日3回 | 1日15回 | 1日50回 | 1日300回 |
-| ライブ提案 | 1日約30分 | 1日約2時間 | 1日約4時間 | 1日約8時間 |
-| 会議レポート | 1日1件 | 1日5件 | 1日20件 | 1日100件 |
-| コンピューター | 1 | 1 | 2 | 3 |
+| | Free | Lite | Pro |
+|---|---|---|---|
+| 料金 | $0 | 月額$9.99 | 月額$19.99 |
+| 回答数 | 週50件 | 1日150件 | 1日300件 |
+| 自動回答（質問されると回答） | —（Answerを押す） | 含む | 含む |
+| 画面分析 | 1日3回 | 1日15回 | 1日50回 |
+| リアルタイム提案 | 1日約30分 | 1日約2時間 | 1日約4時間 |
+| 会議レポート | 1日1件 | 1日5件 | 1日20件 |
+| コンピューター | 1台 | 1台 | 2台 |
 
 [plan page](https://account.meetinglyai.com/dashboard/plan) で、カード、SBP、または暗号資産で支払えます。Meetingly について投稿すると Pro が無料になります。詳しくは [creator reward](https://meetinglyai.com/creators/) をご覧ください。
 
@@ -87,8 +87,8 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 
 | | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
-| 料金 | **無料**、Lite $9.99、Pro $19.99、Unlimited $39.99 / 月 | 無料プラン、Pro $19.99 / 月 | 独自のキーを使えば無料、Pro は月額 $15 から、買い切り $120 | $299 / 月または買い切り $799 | Pro は月額 $25 から | $54.99 / 月、または3か月ごとの請求で $39.99 / 月 | €129.90 / 月、またはクレジット |
-| 自分のキーなしでの無料 AI 回答 | **毎日 50 回** | "Limited AI responses" | — | なし: AI にはサブスクリプションが必要 | なし: ライブセッションには Pro が必要 | — | 10 分セッション 1 回 |
+| 料金 | **無料**、Lite 月額$9.99、Pro 月額$19.99 | 無料プラン、Pro 月額$19.99 | 独自キーなら無料、Pro 月額$15～、買い切り$120 | 月額$299または買い切り$799 | Pro 月額$25～ | 月額$54.99、または3か月ごとの請求で月額$39.99 | 月額€129.90、またはクレジット制 |
+| 自分のキーなしで使える無料AI回答 | **週50件** | "AI回答に制限あり" | — | なし：AIにはサブスクリプションが必要 | なし：ライブセッションにはProが必要 | — | 10分間のセッション1回 |
 | 画面共有から非表示 | **全プラン。OS とキャプチャ方法の制限あり** | Pro + Undetectability のみ、$149.99 / 月 | 全プラン | 全プラン | Pro | — | 有料プラン |
 | Linux | **AppImage and .deb** | — | .deb | — | — | — | Chrome のみ |
 | オープンソース | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
@@ -106,7 +106,7 @@ Meetingly は、Windows、macOS、Linux で使える、就職面接とライブ�
 ```mermaid
 flowchart LR
   A["Microphone + call audio"] -->|"Local transcription (default)"| B["On-device speech model"]
-  A -->|"Cloud transcription selected (Unlimited)"| H["Meetingly relay → Deepgram"]
+  A -->|"Cloud transcription selected"| H["Meetingly relay → Deepgram"]
   B --> C["Live transcript"]
   H --> C
   C -->|"Hosted answers"| F["Meetingly relay + AI provider"]
@@ -116,7 +116,7 @@ flowchart LR
   C -.->|"When account is connected"| S["Account sync"]
 ```
 
-ローカル文字起こしを選択した場合、音声は自分のコンピューター上で処理されます。Unlimited でクラウド文字起こしを選ぶと、音声はリレー経由で Deepgram に送られます。AI 回答は、関連する文字起こしテキスト、質問、要求されたスクリーンショットを使用します。ホストされたリレー/プロバイダー経由、または自分のエンドポイントへ直接送信されます。連携アカウントの同期は別のデータ経路です。
+ローカル文字起こしを選択すると、音声はコンピューター上で処理されます。クラウド文字起こしを選択すると、音声はリレー経由でDeepgramへ送信されます。AIの回答には、関連する文字起こしテキスト、質問、要求されたスクリーンショットが使用され、ホスト型リレー／プロバイダー経由、または独自のエンドポイント経由で直接処理されます。接続済みアカウントの同期には別のデータ経路が使用されます。
 
 ## インストール時の注意
 
@@ -145,7 +145,7 @@ npm run dev
 
 ```
 app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the Free, Pro and Unlimited plans (holds the API keys, picks the model per task)
+relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
 docs/     images for this page
 ```
 
@@ -153,7 +153,7 @@ docs/     images for this page
 
 ### Meetingly は無料ですか？
 
-はい。無料プランでは、カード不要で 1 台のコンピューターにつき 1 日 50 回の AI 回答を利用できます。自分の API キーを使う場合、Meetingly 側の制限は一切ありません。コードは Apache-2.0 のもとでオープンソースです。
+はい。無料プランでは、カード不要で1台のコンピューターから週50件のAI回答を利用できます。自分のAPIキーを使えば、Meetinglyによる制限は一切ありません。コードはApache-2.0のもとでオープンソース公開されています。
 
 ### Meetingly は Cluely の代替ですか？
 

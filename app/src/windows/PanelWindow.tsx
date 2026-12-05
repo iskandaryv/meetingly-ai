@@ -372,7 +372,11 @@ function Answers({ listening, handsFree, autoAllowed, plan, settings }: { listen
           </div>
         )}
         {busy && !stream && <p className="animate-pulse px-1 text-[11px] text-white/45">{t("Thinking…")}</p>}
-        {speechError && <p className="px-1 text-[11px] text-amber-200">{t("Speech playback is unavailable on this computer.")}</p>}
+        {speechError && (
+          <p role="status" className="px-1 text-[11px] text-amber-200">
+            {t("Speech playback is unavailable on this computer.")}
+          </p>
+        )}
       </div>
 
       {listening && heard && (

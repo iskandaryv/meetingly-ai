@@ -187,6 +187,7 @@ pub fn start(source: &str, device_id: &str, on_chunk: OnChunk, on_levels: OnLeve
             let mut streams = vec![];
             let mut sides: Vec<(bool, Arc<Mutex<Inbox>>, Resampler)> = vec![]; // (is_microphone, inbox, resampler)
             if source == "microphone" || source == "both" {
+                crate::info!("audio", "opening the microphone");
                 let device = if device_id.is_empty() {
                     host.default_input_device()
                 } else {
@@ -213,6 +214,7 @@ pub fn start(source: &str, device_id: &str, on_chunk: OnChunk, on_levels: OnLeve
                 }
             }
             if source == "system" || source == "both" {
+                crate::info!("audio", "opening system audio");
                 // Loopback: an input stream opened on the output device records what the computer plays.
                 let opened = host.default_output_device().ok_or_else(|| "no output device".to_string()).and_then(|d| {
                     let config = d.default_output_config().map_err(|e| e.to_string())?;
@@ -248,6 +250,8 @@ pub fn start(source: &str, device_id: &str, on_chunk: OnChunk, on_levels: OnLeve
             let has_mic = sides.iter().any(|s| s.0);
             let has_sys = sides.iter().any(|s| !s.0);
             let mut last_levels = Instant::now();
+            let mut last_report = Instant::now();
+            let mut peak = (0f32, 0f32);
             let (mut mic_level, mut sys_level) = (0f32, 0f32);
             while !stop_flag.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_millis(40));
@@ -290,13 +294,21 @@ pub fn start(source: &str, device_id: &str, on_chunk: OnChunk, on_levels: OnLeve
                 if last_levels.elapsed() >= LEVEL_EVERY {
                     last_levels = Instant::now();
                     on_levels(has_mic.then_some(mic_level), has_sys.then_some(sys_level));
+                    peak = (peak.0.max(mic_level), peak.1.max(sys_level));
+                }
+                // The loudest level of each side every 10 s, in the debug log (diagnosing "it hears nothing").
+                if last_report.elapsed() >= Duration::from_secs(10) {
+                    last_report = Instant::now();
+                    crate::debug!("audio", "peak levels: microphone {:.3}, system {:.3}", peak.0, peak.1);
+                    peak = (0.0, 0.0);
                 }
             }
             drop(streams);
             crate::info!("audio", "capture stopped");
         })
         .map_err(|e| e.to_string())?;
-    match ready_rx.recv_timeout(Duration::from_secs(10)) {
+    // The first time, macOS asks the user to allow the microphone and system audio: opening waits for that answer.
+    match ready_rx.recv_timeout(Duration::from_secs(120)) {
         Ok(Ok(warnings)) => Ok(AudioCapture { stop, warnings }),
         Ok(Err(e)) => Err(e),
         Err(_) => {

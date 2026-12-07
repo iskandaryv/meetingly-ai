@@ -363,7 +363,12 @@ impl WindowManager {
             let s = self.state.lock().unwrap();
             (if kind == "chat" { s.panel_extra } else { 0.0 }, s.stealth)
         };
-        let init = format!("if (!location.hash) history.replaceState(null, '', '#{kind}');\n{}", self.bridge);
+        let mut init = format!("if (!location.hash) history.replaceState(null, '', '#{kind}');\n{}", self.bridge);
+        // macOS' web view doesn't run CSS transitions in a window that isn't the key window (the overlay rarely is):
+        // a tab highlight stayed on the old tab. The colour fades are dropped there; the change itself is instant.
+        if cfg!(target_os = "macos") {
+            init.push_str("\ndocument.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; }'; document.head.appendChild(s) });");
+        }
         let w = WebviewWindowBuilder::new(&self.app, kind, WebviewUrl::App("index.html".into()))
             .title("Meetingly")
             .inner_size(sp.width + extra, sp.height)

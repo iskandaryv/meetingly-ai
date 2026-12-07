@@ -95,6 +95,7 @@ mod tests {
         // Other tests read the global locale: this one never changes it.
         assert_eq!(translate("ru", "Auto-answer is paused."), "Автоответ приостановлен.");
         assert_eq!(translate("ru", "Some text nobody translated"), "Some text nobody translated");
-        assert_eq!(tv("Hello {name}, {missing}", &[("name", "Ann".into())]), "Hello Ann, {missing}");
+        let text = "Hello {name}, {missing}"; // not a literal in the call: stays out of the catalogs (scripts/i18n.mjs)
+        assert_eq!(tv(text, &[("name", "Ann".into())]), "Hello Ann, {missing}");
     }
 }

@@ -53,6 +53,11 @@ async fn check(app: &Arc<App>, launched: Instant) {
         Ok(b) => b,
         Err(e) => return crate::warn!("updater", "download failed: {e}"),
     };
+    // MEETINGLY_UPDATE_DRYRUN=1: check, download and verify the signature, install nothing (testing the feed).
+    if std::env::var("MEETINGLY_UPDATE_DRYRUN").is_ok() {
+        crate::info!("updater", "dry run: {} downloaded ({} bytes) and verified, not installed", update.version, bytes.len());
+        return;
+    }
     let idle = app.session.status() == "idle";
     if launched.elapsed() < LAUNCH_WINDOW && idle {
         crate::info!("updater", "installing {} now", update.version);

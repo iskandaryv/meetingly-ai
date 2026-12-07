@@ -689,7 +689,8 @@ impl CloudSync {
                     // Onto the stored copy: if it changed during the upload (its report landed), keep its newer
                     // time so the next push sends it again, instead of writing the old copy back.
                     self.meetings.update(&m.id, true, |current| {
-                        let changed_meanwhile = current.updated_at != m.updated_at;
+                        // (Same-millisecond saves happen: the content is compared too.)
+                        let changed_meanwhile = current.updated_at != m.updated_at || current.status != m.status || current.title != m.title || current.summary != m.summary;
                         current.remote_id = remote_id;
                         if !changed_meanwhile {
                             current.updated_at = updated;

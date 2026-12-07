@@ -38,7 +38,7 @@ jobs:
             target: x86_64-apple-darwin
             args: --bundles app,dmg --target x86_64-apple-darwin --config src-tauri/tauri.mac-x64.conf.json
           - name: Linux
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             artifact: meetingly-rust-linux
             args: --bundles appimage,deb
     runs-on: ${{ matrix.os }}

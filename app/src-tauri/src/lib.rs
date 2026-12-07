@@ -3,6 +3,7 @@
 
 pub mod asr;
 pub mod chat;
+pub mod cloud;
 pub mod events;
 pub mod llm;
 pub mod own_key;

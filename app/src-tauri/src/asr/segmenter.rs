@@ -1,8 +1,10 @@
 //! Utterance bookkeeping (port of Segmenter in electron/asr-worker.ts, without the second pass yet). Audio is fed
 //! to the model continuously in 160 ms blocks and the model's own output decides what speech is: an utterance ends
-//! when its text stops growing, after 0.7 s if it ends a sentence and after 1.5 s otherwise.
+//! when its text stops growing, after 0.7 s if it ends a sentence and after 1.5 s otherwise. With `keep_audio`, each
+//! final carries its utterance's audio for the second pass.
 
 use super::engine::Engine;
+use super::history::{utterance_window, AudioHistory};
 use regex::Regex;
 use std::sync::OnceLock;
 
@@ -14,11 +16,13 @@ const MAX_UTTERANCE_MS: f64 = 30_000.0;
 const PARTIAL_EVERY_MS: f64 = 150.0;
 /// Below this RMS a block is digital silence (an idle loopback channel) and is not fed to the model.
 const SILENCE_RMS: f64 = 1e-4;
+/// Audio kept per channel for the second pass: the longest utterance plus room for its pre-roll.
+const HISTORY_MS: usize = 40_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     Partial { channel: u8, text: String },
-    Final { channel: u8, text: String, speech_final: bool },
+    Final { channel: u8, text: String, speech_final: bool, audio: Option<Vec<i16>> },
 }
 
 #[derive(Default, Debug, Clone, serde::Serialize)]
@@ -38,6 +42,9 @@ pub struct Segmenter<E: Engine> {
     last_change_ms: f64,
     utterance_start_ms: f64,
     last_partial_ms: f64,
+    history: Option<AudioHistory>,
+    prev_end: usize,
+    first_text: Option<usize>,
     pub stats: Stats,
 }
 
@@ -48,6 +55,10 @@ fn sentence_done(text: &str) -> bool {
 
 impl<E: Engine> Segmenter<E> {
     pub fn new(asr: E, channel: u8) -> Self {
+        Self::with_audio(asr, channel, false)
+    }
+
+    pub fn with_audio(asr: E, channel: u8, keep_audio: bool) -> Self {
         Segmenter {
             asr,
             channel,
@@ -57,6 +68,9 @@ impl<E: Engine> Segmenter<E> {
             last_change_ms: 0.0,
             utterance_start_ms: -1.0,
             last_partial_ms: -PARTIAL_EVERY_MS,
+            history: keep_audio.then(|| AudioHistory::new(HISTORY_MS * super::history::SAMPLE_RATE / 1000)),
+            prev_end: 0,
+            first_text: None,
             stats: Stats::default(),
         }
     }
@@ -73,6 +87,9 @@ impl<E: Engine> Segmenter<E> {
     fn flush_block(&mut self, out: &mut Vec<Event>) -> Result<(), String> {
         let joined = std::mem::take(&mut self.block);
         self.audio_ms += joined.len() as f64 / SAMPLE_RATE * 1000.0;
+        if let Some(h) = self.history.as_mut() {
+            h.push(&joined);
+        }
         let rms = (joined.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / joined.len() as f64).sqrt();
         if rms < SILENCE_RMS {
             // Idle channel: no model call. A pending utterance still ends on time below; finalize flushes it.
@@ -86,6 +103,7 @@ impl<E: Engine> Segmenter<E> {
         if text != self.text {
             if self.text.is_empty() && !text.is_empty() {
                 self.utterance_start_ms = self.audio_ms;
+                self.first_text = self.history.as_ref().map(|h| h.total);
             }
             self.text = text;
             self.last_change_ms = self.audio_ms;
@@ -109,15 +127,27 @@ impl<E: Engine> Segmenter<E> {
     pub fn end_utterance(&mut self, speech_final: bool, out: &mut Vec<Event>) -> Result<(), String> {
         if !self.block.is_empty() {
             let rest = std::mem::take(&mut self.block);
+            if let Some(h) = self.history.as_mut() {
+                h.push(&rest);
+            }
             self.asr.feed(&rest)?;
         }
         let text = self.asr.finalize()?;
         self.asr.begin()?;
         self.text.clear();
         self.utterance_start_ms = -1.0;
+        let mut audio = None;
+        if let Some(h) = &self.history {
+            let (start, end) = utterance_window(h.total, self.prev_end, self.first_text);
+            if !text.is_empty() {
+                audio = Some(h.slice16(start, end));
+            }
+            self.prev_end = end;
+        }
+        self.first_text = None;
         if !text.is_empty() {
             self.stats.utterances += 1;
-            out.push(Event::Final { channel: self.channel, text, speech_final });
+            out.push(Event::Final { channel: self.channel, text, speech_final, audio });
         }
         Ok(())
     }
@@ -174,7 +204,7 @@ mod tests {
         }
         assert!(!out.iter().any(|e| matches!(e, Event::Final { .. })), "ended too early: {out:?}");
         s.push(&block(false), &mut out).unwrap();
-        assert_eq!(out.last(), Some(&Event::Final { channel: 1, text: "How are you?".into(), speech_final: true }));
+        assert_eq!(out.last(), Some(&Event::Final { channel: 1, text: "How are you?".into(), speech_final: true, audio: None }));
     }
 
     #[test]
@@ -202,5 +232,44 @@ mod tests {
         assert_eq!(s.stats.feeds, 0);
         assert_eq!(s.stats.skipped, 5);
         assert!(out.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod audio_tests {
+    use super::*;
+
+    struct Echo(String);
+    impl Engine for Echo {
+        fn feed(&mut self, _pcm: &[f32]) -> Result<(), String> {
+            self.0 = "Hello there.".into();
+            Ok(())
+        }
+        fn finalize(&mut self) -> Result<String, String> {
+            Ok(std::mem::take(&mut self.0))
+        }
+        fn text(&mut self) -> Result<String, String> {
+            Ok(self.0.clone())
+        }
+        fn begin(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn with_keep_audio_a_final_carries_its_utterance_audio() {
+        let mut s = Segmenter::with_audio(Echo(String::new()), 1, true);
+        let mut out = vec![];
+        s.push(&vec![1000i16; BLOCK_SAMPLES], &mut out).unwrap();
+        for _ in 0..5 {
+            s.push(&vec![0i16; BLOCK_SAMPLES], &mut out).unwrap();
+        }
+        match out.last() {
+            Some(Event::Final { audio: Some(a), text, .. }) => {
+                assert_eq!(text, "Hello there.");
+                assert_eq!(a.len(), 6 * BLOCK_SAMPLES, "from the start (within the 2 s pre-roll) to the end");
+            }
+            other => panic!("{other:?}"),
+        }
     }
 }

@@ -132,6 +132,43 @@ impl Engine for Stream {
     }
 }
 
+/// A whole-utterance model for the second pass: one session, one utterance at a time.
+pub struct OfflineModel {
+    lib: Lib,
+    model: *mut c_void,
+    session: *mut c_void,
+}
+
+impl OfflineModel {
+    pub fn load(lib_dir: &Path, model_path: &Path, threads: i32, backend: i32) -> Result<OfflineModel, String> {
+        let lib = Lib::load(lib_dir)?;
+        let model = lib.load_model(model_path, backend)?;
+        let session = lib.session(model, threads)?;
+        Ok(OfflineModel { lib, model, session })
+    }
+
+    pub fn run(&mut self, pcm: &[f32], language: &str) -> Result<String, String> {
+        let language = CString::new(language).map_err(|e| e.to_string())?;
+        unsafe {
+            let mut rp: RunParams = std::mem::zeroed();
+            (self.lib.run_params_init)(&mut rp);
+            rp.language = language.as_ptr();
+            rp.timestamps = 0; // none: only the text is used
+            self.lib.check((self.lib.run)(self.session, pcm.as_ptr(), pcm.len() as i32, &mut rp), "transcribing the utterance again")?;
+            Ok(clean_text(&ffi::text_of((self.lib.full_text)(self.session), 0)))
+        }
+    }
+}
+
+impl Drop for OfflineModel {
+    fn drop(&mut self) {
+        unsafe {
+            (self.lib.session_free)(self.session);
+            (self.lib.model_free)(self.model);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::clean_text;

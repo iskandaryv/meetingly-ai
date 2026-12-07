@@ -2,21 +2,28 @@
 //! the two overlay windows with the real interface, and a self-check of what Windows reports about them.
 
 pub mod asr;
+pub mod asr_model;
 pub mod chat;
 pub mod cloud;
+pub mod deepgram;
 pub mod events;
 pub mod llm;
+pub mod local_asr;
 pub mod own_key;
 pub mod plan;
+pub mod refine_queue;
 pub mod reports;
 pub mod secret_box;
 pub mod i18n;
 #[macro_use]
 pub mod logger;
 pub mod meetings;
+pub mod session;
 pub mod settings;
 pub mod shared;
 pub mod suggestions;
+pub mod transcript_files;
+pub mod transcription;
 mod asr_spike;
 mod audio_spike;
 mod spike;

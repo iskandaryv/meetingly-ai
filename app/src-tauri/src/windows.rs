@@ -31,6 +31,15 @@ fn spec(kind: &str) -> Spec {
     }
 }
 
+/// The app's own page: tauri://localhost (macOS, Linux), http(s)://tauri.localhost (Windows), the dev server.
+pub fn is_app_url(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" | "https" => url.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && url.host_str() == Some("localhost") && url.port() == Some(5176)),
+        _ => false,
+    }
+}
+
 fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
     v.max(lo).min(hi.max(lo))
 }
@@ -373,6 +382,10 @@ impl WindowManager {
             .focusable(sp.focusable)
             .visible(false)
             .initialization_script(init)
+            // Never navigate away from the app's own page or open other windows (Electron: will-navigate and
+            // setWindowOpenHandler denied): a remote page must never get the app's window.api.
+            .on_navigation(|url| is_app_url(url))
+            .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
             .build()?;
         self.state.lock().unwrap().loading.insert(kind.to_string(), false);
         if kind == "main" {
@@ -477,5 +490,20 @@ impl WindowManager {
 
     fn emit_state(&self) {
         self.events.emit("state", &self.state());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_app_url;
+
+    #[test]
+    fn only_the_apps_own_page_may_load() {
+        let ok = |u: &str| is_app_url(&u.parse().unwrap());
+        assert!(ok("http://tauri.localhost/index.html#chat"));
+        assert!(ok("tauri://localhost/index.html"));
+        assert!(!ok("https://example.com/"));
+        assert!(!ok("http://tauri.localhost.evil.com/"));
+        assert!(!ok("file:///C:/Windows/"));
     }
 }

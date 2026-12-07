@@ -53,6 +53,14 @@ fn platform() -> &'static str {
 /// The renderer's `window.api.invoke(channel, ...args)` arrives here (bridge.js).
 #[tauri::command]
 async fn ipc_invoke(window: WebviewWindow, channel: String, args: Vec<Value>) -> Result<Value, String> {
+    // Only the app's own page may call in (Electron's trustedFrame).
+    match window.url() {
+        Ok(u) if windows::is_app_url(&u) => {}
+        other => {
+            crate::warn!("ipc", "refused {channel} from {:?}", other.map(|u| u.to_string()));
+            return Err("Untrusted IPC sender".into());
+        }
+    }
     let app = window.app_handle().state::<Arc<app::App>>().inner().clone();
     let label = window.label().to_string();
     let result = app.invoke(&label, &channel, args).await;

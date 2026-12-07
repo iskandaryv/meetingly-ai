@@ -56,7 +56,8 @@ pub fn start(app: Arc<App>) {
         let mut report = json!({});
         tokio::time::sleep(Duration::from_secs(4)).await;
         app.windows.show_panel("transcript", false);
-        tokio::time::sleep(Duration::from_secs(2)).await;
+        // A new window shows once its page has loaded (up to 3 s).
+        tokio::time::sleep(Duration::from_secs(4)).await;
         report["windows"] = json!({ "main": app.windows.is_visible("main"), "chat": app.windows.is_visible("chat") });
 
         // Transcription: a speech file as "them", fed through the real session and speech worker.

@@ -129,6 +129,28 @@ describe("SuggestionService", () => {
     expect(t.service.state().updating).toBe(false)
   })
 
+  it("stops asking on its own after a limit that won't pass this session; the refresh button still asks", async () => {
+    const t = setup()
+    t.replyWith(async () => {
+      throw Object.assign(new Error("429"), { status: 429, error: { code: "daily_limit", message: "Today's usage limit is reached." } })
+    })
+    t.say(sentence)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(t.calls).toHaveLength(1)
+    for (let i = 0; i < 5; i++) {
+      t.say(`${sentence} (${i})`)
+      await vi.advanceTimersByTimeAsync(90_000)
+    }
+    expect(t.calls).toHaveLength(1)
+    await t.service.refresh()
+    expect(t.calls).toHaveLength(2)
+    t.service.reset()
+    t.replyWith(async () => reply(["What is a consumer group?"]))
+    t.say(sentence)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(t.calls).toHaveLength(3)
+  })
+
   it("drops a reply that lands after the session ended", async () => {
     const t = setup()
     let finish: (v: { text: string; tokens: number }) => void = () => {}

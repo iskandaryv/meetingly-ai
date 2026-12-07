@@ -461,7 +461,8 @@ export class CloudSync extends EventEmitter {
         // its newer time, so the next push sends it.
         const current = this.deps.meetings.get(m.id)
         if (!current) continue
-        const changed = current.updatedAt !== m.updatedAt
+        // (Same-millisecond saves happen: the content is compared too.)
+        const changed = current.updatedAt !== m.updatedAt || current.status !== m.status || current.title !== m.title || JSON.stringify(current.summary ?? null) !== JSON.stringify(m.summary ?? null)
         this.deps.meetings.save({ ...current, remoteId: saved.id, updatedAt: changed ? current.updatedAt : updated }, true)
       } catch (err) {
         console.warn("[cloud] meeting push failed:", m.id, (err as Error).message)

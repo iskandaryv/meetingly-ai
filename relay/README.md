@@ -26,7 +26,7 @@ counts per account per UTC day. Budgets are in `plans.mjs`; everything is fair u
 | screen analysis (`vision`) | 3 | 3 | 50 | 300 |
 | listening (`suggest`, `auto` checks that answer nothing; ~20 s each) | 60 | 90 | 720 | 1,440 |
 | meeting reports (`report`) | 1 | 1 | 20 | 100 |
-| tokens (ceiling over everything) | 60k | 100k | 1.5M | 4M |
+| tokens (ceiling over everything) | 60k | 100k | 3M | 4M |
 | requests per minute | 15 | 15 | 30 | 60 |
 | requests at once | 1 | 2 | 3 | 4 |
 | cloud transcription (Deepgram) minutes | 30 | — | — | 480 |

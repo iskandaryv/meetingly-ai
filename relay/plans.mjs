@@ -12,7 +12,8 @@ export const PLANS = {
   free: { answers: 50, vision: 3, listening: 90, reports: 1, tokens: 400_000, audioMinutes: 0, concurrent: 2, rpm: 15 },
   // $9.99: half of Pro, with auto-answer, on one computer (added 2026-10-16).
   lite: { answers: 150, vision: 15, listening: 360, reports: 5, tokens: 750_000, audioMinutes: 0, concurrent: 2, rpm: 20 },
-  pro: { answers: 300, vision: 50, listening: 720, reports: 20, tokens: 1_500_000, audioMinutes: 0, concurrent: 3, rpm: 30 },
+  // 3M (2026-12-07, owner): 1.5M ran out after ~2 hours of auto-answered interviews, half of the listening Pro sells.
+  pro: { answers: 300, vision: 50, listening: 720, reports: 20, tokens: 3_000_000, audioMinutes: 0, concurrent: 3, rpm: 30 },
   // "Unlimited" in the UI; these are fair-use ceilings no real meeting schedule reaches.
   unlimited: { answers: 2000, vision: 300, listening: 1440, reports: 100, tokens: 4_000_000, audioMinutes: 480, concurrent: 4, rpm: 60 }
 }

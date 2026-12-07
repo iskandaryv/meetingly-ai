@@ -28,6 +28,11 @@ const FIRST_RUN_CHARS = 80
 const GROWTH_CHARS = 120
 /** After a failure (daily limit, network), wait this long before trying again on its own. */
 const BACKOFF_MS = 60_000
+/**
+ * Refusals that won't pass during this session: no more automatic runs until it ends (the refresh button still asks).
+ * Retried every minute, one user sent 102 refused requests in two hours (2026-12-04).
+ */
+const STOP_CODES = new Set(["daily_limit", "listening_limit", "account_required", "network_limit", "week_answers_limit"])
 
 const SUGGEST_PROMPT = `You help someone in a live conversation (a job interview, a sales call, a meeting) by suggesting questions for their AI assistant to answer right now. "Them" is the other side, "You" is the user. A click on a suggestion shows the AI's answer, so every suggestion is a question with a real answer. Do not suggest questions for the user to ask Them.
 
@@ -66,6 +71,8 @@ export class SuggestionService extends EventEmitter {
   /** Transcript length at the last run. */
   private seenChars = 0
   private failedAt = 0
+  /** A refusal that won't pass this session stopped the automatic runs. */
+  private stopped = false
   /** Bumped by reset(), so a reply that lands after the session ended is dropped. */
   private generation = 0
 
@@ -104,6 +111,7 @@ export class SuggestionService extends EventEmitter {
     this.lastRunAt = 0
     this.seenChars = 0
     this.failedAt = 0
+    this.stopped = false
     this.emitState()
   }
 
@@ -150,6 +158,7 @@ export class SuggestionService extends EventEmitter {
     const transcript = this.deps.session.transcriptText()
     if (!transcript.trim()) return
     if (!force) {
+      if (this.stopped) return
       const grown = transcript.length - this.seenChars
       if (grown < (this.lastRunAt === 0 ? FIRST_RUN_CHARS : GROWTH_CHARS)) return
       const wait = Math.max(this.lastRunAt + MIN_INTERVAL_MS, this.failedAt + BACKOFF_MS) - Date.now()
@@ -165,6 +174,7 @@ export class SuggestionService extends EventEmitter {
     this.again = false
     this.lastRunAt = Date.now()
     this.seenChars = transcript.length
+    this.stopped = false
     this.emitState()
     try {
       const { text } = await this.deps.llm.chat(this.messages(transcript, since), undefined, "suggest")
@@ -181,6 +191,7 @@ export class SuggestionService extends EventEmitter {
     } catch (err) {
       if (generation !== this.generation) return
       this.failedAt = Date.now()
+      if (STOP_CODES.has((err as { error?: { code?: string } })?.error?.code ?? "")) this.stopped = true
       console.warn("[suggestions] failed:", describeRelayError(err))
     } finally {
       if (generation === this.generation) {

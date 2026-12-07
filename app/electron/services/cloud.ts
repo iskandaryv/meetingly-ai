@@ -456,7 +456,13 @@ export class CloudSync extends EventEmitter {
         })
         const updated = Date.parse(saved.updated)
         this.remoteUpdated.set(m.id, updated)
-        this.deps.meetings.save({ ...m, remoteId: saved.id, updatedAt: updated }, true)
+        // Onto the stored copy, not the one read before the upload: when the report landed meanwhile, writing `m` back
+        // left the meeting on "processing" for good (2026-12-04, long meetings). A copy changed during the upload keeps
+        // its newer time, so the next push sends it.
+        const current = this.deps.meetings.get(m.id)
+        if (!current) continue
+        const changed = current.updatedAt !== m.updatedAt
+        this.deps.meetings.save({ ...current, remoteId: saved.id, updatedAt: changed ? current.updatedAt : updated }, true)
       } catch (err) {
         console.warn("[cloud] meeting push failed:", m.id, (err as Error).message)
       }

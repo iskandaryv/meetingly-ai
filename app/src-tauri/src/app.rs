@@ -562,6 +562,9 @@ impl App {
 
     /// The renderer's `window.api.invoke(channel, ...args)`.
     pub async fn invoke(self: &Arc<Self>, label: &str, channel: &str, args: Vec<Value>) -> Result<Value, String> {
+        if let Some(kind) = WindowManager::kind_of(label) {
+            self.windows.page_loaded(kind);
+        }
         let arg = |i: usize| args.get(i).cloned().unwrap_or(Value::Null);
         let s = |i: usize| arg(i).as_str().unwrap_or("").to_string();
         let ok = Ok(Value::Null);

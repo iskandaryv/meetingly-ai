@@ -43,6 +43,8 @@ struct State {
     panel_extra: f64,
     drag_origin: Option<(f64, f64)>,
     quitting: bool,
+    /// Windows whose page hasn't loaded yet, and whether a reveal waits for it (Electron's ready-to-show).
+    loading: std::collections::HashMap<String, bool>,
 }
 
 pub struct WindowManager {
@@ -175,11 +177,7 @@ impl WindowManager {
         let sp = spec("main");
         let a = self.work_area();
         match self.create("main", ((a.0 + (a.2 - sp.width) / 2.0).round(), a.1 + MAIN_TOP_MARGIN)) {
-            Ok(w) => {
-                if let Err(e) = w.show() {
-                    crate::error!("windows", "showing the toolbar failed: {e}");
-                }
-            }
+            Ok(_) => self.reveal("main"),
             Err(e) => crate::error!("windows", "creating the toolbar failed: {e}"),
         }
     }
@@ -376,6 +374,7 @@ impl WindowManager {
             .visible(false)
             .initialization_script(init)
             .build()?;
+        self.state.lock().unwrap().loading.insert(kind.to_string(), false);
         if kind == "main" {
             let app = self.app.clone();
             w.on_window_event(move |e| match e {
@@ -397,7 +396,34 @@ impl WindowManager {
         Ok(w)
     }
 
+    /// The window's page asked for something: it has loaded. A reveal that waited for it happens now.
+    pub fn page_loaded(&self, kind: &str) {
+        let waiting = self.state.lock().unwrap().loading.remove(kind);
+        if waiting == Some(true) {
+            self.reveal(kind);
+        }
+    }
+
     fn reveal(&self, kind: &str) {
+        // Shown once its page has loaded (as Electron's ready-to-show): shown earlier, a new window could end up
+        // hidden again by its own creation finishing after the show. At most 3 s of waiting.
+        {
+            let mut st = self.state.lock().unwrap();
+            if let Some(waiting) = st.loading.get_mut(kind) {
+                if !*waiting {
+                    *waiting = true;
+                    let app = self.app.clone();
+                    let k = kind.to_string();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                        if let Some(wm) = app.try_state::<std::sync::Arc<WindowManager>>() {
+                            wm.page_loaded(&k);
+                        }
+                    });
+                }
+                return;
+            }
+        }
         let Some(w) = self.get(kind) else { return };
         if kind != "main" {
             let (x, y) = self.position_for(kind);

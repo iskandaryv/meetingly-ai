@@ -6,7 +6,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "installerIcon": "../build/icon.ico"
+        "installerIcon": "icons/icon.ico"
       }
     }
   }

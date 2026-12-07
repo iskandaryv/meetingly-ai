@@ -665,39 +665,52 @@ impl CloudSync {
 
     /// Uploads meetings the account doesn't have yet, and ones changed here after the account's copy.
     async fn push_meetings(&self) {
-        for m in self.meetings.list() {
-            if m.is_local_only() {
+        for listed in self.meetings.list() {
+            if listed.is_local_only() {
                 continue; // recorded with "Keep meetings on this computer": never uploaded
             }
-            if m.status == "processing" && m.remote_id.is_some() {
+            if listed.status == "processing" && listed.remote_id.is_some() {
                 continue; // wait for the report
             }
-            let remote = self.state.lock().unwrap().remote_updated.get(&m.id).copied();
-            if m.remote_id.is_some() && remote.map_or(true, |r| m.updated_at <= r + 1000.0) {
+            let remote = self.state.lock().unwrap().remote_updated.get(&listed.id).copied();
+            if listed.remote_id.is_some() && remote.map_or(true, |r| listed.updated_at <= r + 1000.0) {
                 continue;
             }
-            let body = json!({
-                "deviceId": self.settings.device_id(), "title": m.title, "startTime": m.start_time, "endTime": m.end_time,
-                "duration": m.duration, "language": m.language, "status": m.status, "transcript": m.transcript,
-                "fullTranscriptText": m.full_transcript_text, "summary": m.summary
-            });
-            match self.api("PUT", &format!("/api/app/meetings/{}", urlencode(&m.id)), Some(body)).await {
-                Ok(saved) => {
-                    let updated = parse_time(saved["updated"].as_str().unwrap_or(""));
-                    self.state.lock().unwrap().remote_updated.insert(m.id.clone(), updated);
-                    let remote_id = saved["id"].as_str().map(String::from);
-                    // Onto the stored copy: if it changed during the upload (its report landed), keep its newer
-                    // time so the next push sends it again, instead of writing the old copy back.
-                    self.meetings.update(&m.id, true, |current| {
-                        // (Same-millisecond saves happen: the content is compared too.)
-                        let changed_meanwhile = current.updated_at != m.updated_at || current.status != m.status || current.title != m.title || current.summary != m.summary;
-                        current.remote_id = remote_id;
-                        if !changed_meanwhile {
-                            current.updated_at = updated;
-                        }
-                    });
+            // A copy that changed while it was uploading (its report landed) is sent again at once: left for later, the
+            // server's newer time hid it and the meeting stayed on "processing".
+            let mut m = listed;
+            for _attempt in 0..3 {
+                let body = json!({
+                    "deviceId": self.settings.device_id(), "title": m.title, "startTime": m.start_time, "endTime": m.end_time,
+                    "duration": m.duration, "language": m.language, "status": m.status, "transcript": m.transcript,
+                    "fullTranscriptText": m.full_transcript_text, "summary": m.summary
+                });
+                let saved = match self.api("PUT", &format!("/api/app/meetings/{}", urlencode(&m.id)), Some(body)).await {
+                    Ok(s) => s,
+                    Err(e) => {
+                        crate::warn!("cloud", "meeting push failed: {} {}", m.id, e.message);
+                        break;
+                    }
+                };
+                let updated = parse_time(saved["updated"].as_str().unwrap_or(""));
+                self.state.lock().unwrap().remote_updated.insert(m.id.clone(), updated);
+                let remote_id = saved["id"].as_str().map(String::from);
+                // Onto the stored copy, never the one read before the upload. (Same-millisecond saves: content counts.)
+                let mut changed = false;
+                let sent = m.clone();
+                let Some(current) = self.meetings.update(&m.id, true, |current| {
+                    changed = current.updated_at != sent.updated_at || current.status != sent.status || current.title != sent.title || current.summary != sent.summary;
+                    current.remote_id = remote_id.clone();
+                    if !changed {
+                        current.updated_at = updated;
+                    }
+                }) else {
+                    break;
+                };
+                if !changed {
+                    break;
                 }
-                Err(e) => crate::warn!("cloud", "meeting push failed: {} {}", m.id, e.message),
+                m = current;
             }
         }
     }
@@ -711,6 +724,10 @@ impl CloudSync {
         if let Some(e) = &existing {
             if e.updated_at > updated + 1000.0 {
                 return; // changed here since; the next push sends it
+            }
+            // "processing" only ever comes from this device's own upload in flight: never over a finished meeting.
+            if r["status"] == "processing" && e.status != "processing" {
+                return;
             }
         }
         let transcript: Vec<Segment> = serde_json::from_value(r["transcript"].clone()).unwrap_or_default();
@@ -794,6 +811,86 @@ fn hostname() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Meta;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// A one-route account service: answers every PUT with the server's own time; `on_put` runs while the upload is
+    /// in flight (as the real report and event stream do).
+    async fn server(on_put: impl Fn(usize, &Value) + Send + Sync + 'static) -> (String, Arc<Mutex<Vec<String>>>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let puts = Arc::new(Mutex::new(vec![]));
+        let seen = puts.clone();
+        let on_put = Arc::new(on_put);
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else { return };
+                let (seen, on_put) = (seen.clone(), on_put.clone());
+                tokio::spawn(async move {
+                    let mut buf = vec![];
+                    let mut chunk = [0u8; 65536];
+                    let body = loop {
+                        let n = sock.read(&mut chunk).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        buf.extend_from_slice(&chunk[..n]);
+                        let text = String::from_utf8_lossy(&buf).to_string();
+                        if let Some(h) = text.find("\r\n\r\n") {
+                            let len = text[..h].lines().find_map(|l| l.to_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                            if buf.len() >= h + 4 + len {
+                                break serde_json::from_slice::<Value>(&buf[h + 4..h + 4 + len]).unwrap_or(Value::Null);
+                            }
+                        }
+                    };
+                    let path = String::from_utf8_lossy(&buf).split_whitespace().nth(1).unwrap_or("").to_string();
+                    let n = {
+                        let mut s = seen.lock().unwrap();
+                        s.push(format!("{path} {}", body["status"].as_str().unwrap_or("")));
+                        s.len()
+                    };
+                    on_put(n, &body);
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                    let reply = json!({ "id": "r1", "updated": chrono::Utc::now().to_rfc3339() }).to_string();
+                    let _ = sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}", reply.len()).as_bytes()).await;
+                });
+            }
+        });
+        (url, puts)
+    }
+
+    #[tokio::test]
+    async fn a_report_landing_during_the_upload_is_sent_at_once_and_never_replaced_by_the_echo() {
+        let dir = std::env::temp_dir().join(format!("meetingly-cloud-{}-{}", std::process::id(), crate::chat::new_id()));
+        let settings = Arc::new(SettingsStore::new(dir.join("settings.json"), Meta { version: "1".into(), platform: "win32".into(), locale: "en".into() }));
+        let meetings = Arc::new(MeetingStore::new(dir.join("meetings.json")));
+        meetings.save(Meeting { id: "long".into(), title: "long".into(), status: "processing".into(), full_transcript_text: "x".into(), ..Default::default() }, false);
+        let cell: Arc<Mutex<Option<Arc<CloudSync>>>> = Arc::new(Mutex::new(None));
+        let (m2, c2) = (meetings.clone(), cell.clone());
+        let echo = |offset_ms: i64| json!({ "id": "r1", "localId": "long", "title": "long", "status": "processing", "transcript": [], "fullTranscriptText": "x", "summary": null, "created": chrono::Utc::now().to_rfc3339(), "updated": (chrono::Utc::now() + chrono::Duration::milliseconds(offset_ms)).to_rfc3339() });
+        let (url, puts) = server(move |n, _| {
+            if n == 1 {
+                m2.update("long", false, |m| {
+                    m.status = "completed".into();
+                    m.summary = Some(json!({ "overview": "o" }));
+                });
+                if let Some(c) = c2.lock().unwrap().as_ref() {
+                    c.import_meeting(&echo(1));
+                }
+            }
+        })
+        .await;
+        settings.update(&json!({ "cloud": { "url": url, "token": "t", "userId": "u", "email": "a@b", "linkedAt": 1 } }), Origin::Cloud);
+        let cloud = CloudSync::new(settings, meetings.clone(), "1".into(), Arc::new(|_| {}));
+        *cell.lock().unwrap() = Some(cloud.clone());
+        cloud.push_meetings().await;
+        assert_eq!(*puts.lock().unwrap(), vec!["/api/app/meetings/long processing".to_string(), "/api/app/meetings/long completed".to_string()]);
+        cloud.import_meeting(&json!({ "id": "r1", "localId": "long", "title": "long", "status": "processing", "transcript": [], "fullTranscriptText": "x", "summary": null, "created": chrono::Utc::now().to_rfc3339(), "updated": (chrono::Utc::now() + chrono::Duration::seconds(10)).to_rfc3339() }));
+        let m = meetings.get("long").unwrap();
+        assert_eq!((m.status.as_str(), m.remote_id.as_deref()), ("completed", Some("r1")));
+        assert_eq!(m.summary.unwrap()["overview"], "o");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn urls_and_times() {

@@ -382,6 +382,9 @@ impl WindowManager {
             .focusable(sp.focusable)
             .visible(false)
             .initialization_script(init)
+            // Electron's backgroundThrottling: false. The overlay never becomes the key window, and macOS' web view
+            // then paused CSS transitions in it (the tab highlight stayed on the old tab). Also keeps timers running.
+            .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled)
             // Never navigate away from the app's own page or open other windows (Electron: will-navigate and
             // setWindowOpenHandler denied): a remote page must never get the app's window.api.
             .on_navigation(|url| is_app_url(url))

@@ -7,6 +7,7 @@ pub mod events;
 pub mod llm;
 pub mod own_key;
 pub mod plan;
+pub mod reports;
 pub mod secret_box;
 pub mod i18n;
 #[macro_use]
@@ -14,6 +15,7 @@ pub mod logger;
 pub mod meetings;
 pub mod settings;
 pub mod shared;
+pub mod suggestions;
 mod asr_spike;
 mod audio_spike;
 mod spike;

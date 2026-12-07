@@ -18,6 +18,9 @@ serde_json = "1"
 libloading = "0.8"
 regex = "1"
 cpal = "0.18"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sys-locale = "0.3"
 xcap = "0.9"
 
 [target.'cfg(windows)'.dependencies]

@@ -2,6 +2,12 @@
 //! the two overlay windows with the real interface, and a self-check of what Windows reports about them.
 
 pub mod asr;
+pub mod i18n;
+#[macro_use]
+pub mod logger;
+pub mod meetings;
+pub mod settings;
+pub mod shared;
 mod asr_spike;
 mod audio_spike;
 mod spike;

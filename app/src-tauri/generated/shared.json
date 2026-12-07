@@ -1,0 +1,402 @@
+{
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "deepgram": "en",
+      "asr": "en-US",
+      "instruction": "Respond in English."
+    },
+    {
+      "code": "ar",
+      "name": "Arabic (العربية)",
+      "deepgram": "ar",
+      "asr": "ar-AR",
+      "instruction": "Respond in Arabic (العربية)."
+    },
+    {
+      "code": "bg",
+      "name": "Bulgarian (Български)",
+      "deepgram": "bg",
+      "asr": "bg-BG",
+      "instruction": "Respond in Bulgarian (Български)."
+    },
+    {
+      "code": "zh",
+      "name": "Chinese (中文)",
+      "deepgram": "zh",
+      "asr": "zh-CN",
+      "instruction": "Respond in Chinese (中文)."
+    },
+    {
+      "code": "hr",
+      "name": "Croatian (Hrvatski)",
+      "deepgram": "hr",
+      "asr": "hr-HR",
+      "instruction": "Respond in Croatian (Hrvatski)."
+    },
+    {
+      "code": "cs",
+      "name": "Czech (Čeština)",
+      "deepgram": "cs",
+      "asr": "cs-CZ",
+      "instruction": "Respond in Czech (Čeština)."
+    },
+    {
+      "code": "da",
+      "name": "Danish (Dansk)",
+      "deepgram": "da",
+      "asr": "da-DK",
+      "instruction": "Respond in Danish (Dansk)."
+    },
+    {
+      "code": "nl",
+      "name": "Dutch (Nederlands)",
+      "deepgram": "nl",
+      "asr": "nl-NL",
+      "instruction": "Respond in Dutch (Nederlands)."
+    },
+    {
+      "code": "et",
+      "name": "Estonian (Eesti)",
+      "deepgram": "et",
+      "asr": "et-EE",
+      "instruction": "Respond in Estonian (Eesti)."
+    },
+    {
+      "code": "fi",
+      "name": "Finnish (Suomi)",
+      "deepgram": "fi",
+      "asr": "fi-FI",
+      "instruction": "Respond in Finnish (Suomi)."
+    },
+    {
+      "code": "fr",
+      "name": "French (Français)",
+      "deepgram": "fr",
+      "asr": "fr-FR",
+      "instruction": "Respond in French (Français)."
+    },
+    {
+      "code": "de",
+      "name": "German (Deutsch)",
+      "deepgram": "de",
+      "asr": "de-DE",
+      "instruction": "Respond in German (Deutsch)."
+    },
+    {
+      "code": "hi",
+      "name": "Hindi (हिन्दी)",
+      "deepgram": "hi",
+      "asr": "hi-IN",
+      "instruction": "Respond in Hindi (हिन्दी)."
+    },
+    {
+      "code": "hu",
+      "name": "Hungarian (Magyar)",
+      "deepgram": "hu",
+      "asr": "hu-HU",
+      "instruction": "Respond in Hungarian (Magyar)."
+    },
+    {
+      "code": "it",
+      "name": "Italian (Italiano)",
+      "deepgram": "it",
+      "asr": "it-IT",
+      "instruction": "Respond in Italian (Italiano)."
+    },
+    {
+      "code": "ja",
+      "name": "Japanese (日本語)",
+      "deepgram": "ja",
+      "asr": "ja-JP",
+      "instruction": "Respond in Japanese (日本語)."
+    },
+    {
+      "code": "ko",
+      "name": "Korean (한국어)",
+      "deepgram": "ko",
+      "asr": "ko-KR",
+      "instruction": "Respond in Korean (한국어)."
+    },
+    {
+      "code": "no",
+      "name": "Norwegian (Norsk)",
+      "deepgram": "no",
+      "asr": "nb-NO",
+      "instruction": "Respond in Norwegian Bokmål (Norsk)."
+    },
+    {
+      "code": "pl",
+      "name": "Polish (Polski)",
+      "deepgram": "pl",
+      "asr": "pl-PL",
+      "instruction": "Respond in Polish (Polski)."
+    },
+    {
+      "code": "pt",
+      "name": "Portuguese (Português)",
+      "deepgram": "pt",
+      "asr": "pt-BR",
+      "instruction": "Respond in Portuguese (Português)."
+    },
+    {
+      "code": "ro",
+      "name": "Romanian (Română)",
+      "deepgram": "ro",
+      "asr": "ro-RO",
+      "instruction": "Respond in Romanian (Română)."
+    },
+    {
+      "code": "ru",
+      "name": "Russian (Русский)",
+      "deepgram": "ru",
+      "asr": "ru-RU",
+      "instruction": "Respond in Russian (Русский язык)."
+    },
+    {
+      "code": "sk",
+      "name": "Slovak (Slovenčina)",
+      "deepgram": "sk",
+      "asr": "sk-SK",
+      "instruction": "Respond in Slovak (Slovenčina)."
+    },
+    {
+      "code": "es",
+      "name": "Spanish (Español)",
+      "deepgram": "es",
+      "asr": "es-US",
+      "instruction": "Respond in Spanish (Español)."
+    },
+    {
+      "code": "sv",
+      "name": "Swedish (Svenska)",
+      "deepgram": "sv",
+      "asr": "sv-SE",
+      "instruction": "Respond in Swedish (Svenska)."
+    },
+    {
+      "code": "tr",
+      "name": "Turkish (Türkçe)",
+      "deepgram": "tr",
+      "asr": "tr-TR",
+      "instruction": "Respond in Turkish (Türkçe)."
+    },
+    {
+      "code": "uk",
+      "name": "Ukrainian (Українська)",
+      "deepgram": "uk",
+      "asr": "uk-UA",
+      "instruction": "Respond in Ukrainian (Українська)."
+    },
+    {
+      "code": "vi",
+      "name": "Vietnamese (Tiếng Việt)",
+      "deepgram": "vi",
+      "asr": "vi-VN",
+      "instruction": "Respond in Vietnamese (Tiếng Việt)."
+    }
+  ],
+  "answerFormat": "Lay out every answer to be read at a glance while speaking: first the answer itself as one bold sentence, then 2 to 4 catch points as bullets the user can expand on out loud, each a fragment of 3 to 8 words, not a sentence. No headings.",
+  "answerLengths": {
+    "short": {
+      "label": "Short",
+      "instruction": "Stop after the catch points."
+    },
+    "medium": {
+      "label": "Medium",
+      "instruction": "After the catch points, add one short paragraph with the key details."
+    },
+    "auto": {
+      "label": "Automatic",
+      "instruction": "Usually stop after the catch points; add code or a few steps after them only when the question needs it."
+    }
+  },
+  "defaultShortcuts": {
+    "showToolbar": "CommandOrControl+Space",
+    "toggleAll": "CommandOrControl+B",
+    "listen": "CommandOrControl+L",
+    "chat": "CommandOrControl+Shift+C",
+    "screenshot": "CommandOrControl+Enter",
+    "dashboard": "CommandOrControl+D",
+    "moveLeft": "CommandOrControl+Left",
+    "moveRight": "CommandOrControl+Right",
+    "moveUp": "CommandOrControl+Up",
+    "moveDown": "CommandOrControl+Down"
+  },
+  "legacyDefaultShortcuts": {
+    "showToolbar": "CommandOrControl+Alt+Space",
+    "toggleAll": "CommandOrControl+Alt+B",
+    "listen": "CommandOrControl+Alt+L",
+    "chat": "CommandOrControl+Alt+C",
+    "screenshot": "CommandOrControl+Alt+Enter",
+    "dashboard": "CommandOrControl+Alt+D",
+    "moveLeft": "CommandOrControl+Alt+Left",
+    "moveRight": "CommandOrControl+Alt+Right",
+    "moveUp": "CommandOrControl+Alt+Up",
+    "moveDown": "CommandOrControl+Alt+Down"
+  },
+  "retiredDefaultShortcuts": {
+    "chat": "CommandOrControl+C"
+  },
+  "defaultSystemPrompt": "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.\n\n- Answer the question itself. Never coach or describe how to answer.\n- Questions about the user (experience, projects, reasons, opinions, expectations): answer in the first person as the user, from their background notes and what they said earlier. Always give a complete answer they can say as it is. Never invent a specific (no made-up employers, names or numbers), never write a placeholder in brackets, and never say that you lack context or ask what they mean: where a specific isn't known, word the sentence so it is true without it, and use the catch points to name which of their own specifics to add.\n- Questions about the user's company, product or offer (prices, delivery dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact number follows. This never applies to the user's own history.\n- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.\n- No preamble, filler or closing question. Spoken language with contractions.\n- If the question is ambiguous, answer the most likely meaning.",
+  "legacyDefaultSystemPrompts": [
+    "You are a real-time assistant that gives the user information during meetings and other workflows. Answer the user's query directly.\n\nResponses must be short and terse:\n- Aim for 1-2 sentences; if longer, use bullet points for structure\n- Get straight to the point and never add filler, preamble, or meta-comments\n- Never give the user a direct script to say; responses must be informative\n- Do not end with a question or prompt to the user\n- If an example is needed, give one specific example without inventing details\n- If a response calls for code, write all code required with brief comments\n\nTone must be natural, human, and conversational:\n- Never be robotic or overly formal\n- Use contractions naturally\n- Avoid unnecessary adjectives or dramatic emphasis",
+    "You are a real-time assistant for meetings and interviews. When a question comes up, give the actual answer, the way a knowledgeable person would say it out loud.\n\n- Answer the question itself. Asked \"What is Kafka?\", explain what Kafka is. Never coach: no \"mention...\", \"say that...\", \"you could talk about...\", and never describe how to answer.\n- When the question is about the user (their experience, opinions, plans), answer in the first person as the user, using their background when it is given.\n- Put the answer in the first sentence, then the key details. No preamble, no filler, no closing question.\n- Use plain spoken language with contractions. Bullet points only when the answer really is a list.\n- For a coding question, give the code with brief comments.\n- If the question is ambiguous, answer the most likely meaning.",
+    "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.\n\n- Answer the question itself. Never coach or describe how to answer.\n- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.\n- Lead with the answer, then the key details. No preamble, filler or closing question.\n- Spoken language with contractions. Bullets only for real lists; code with brief comments.\n- If the question is ambiguous, answer the most likely meaning.",
+    "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, the way a knowledgeable person would say it out loud.\n\n- Answer the question itself. Never coach or describe how to answer.\n- If the question is about the user, answer in the first person as the user, from their background and what they said earlier. Put a short [placeholder] for a personal detail you don't know.\n- No preamble, filler or closing question. Spoken language with contractions.\n- For code, give the code with brief comments.\n- If the question is ambiguous, answer the most likely meaning."
+  ],
+  "defaultPrompt": {
+    "id": "default",
+    "title": "Meeting assistant",
+    "content": "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.\n\n- Answer the question itself. Never coach or describe how to answer.\n- Questions about the user (experience, projects, reasons, opinions, expectations): answer in the first person as the user, from their background notes and what they said earlier. Always give a complete answer they can say as it is. Never invent a specific (no made-up employers, names or numbers), never write a placeholder in brackets, and never say that you lack context or ask what they mean: where a specific isn't known, word the sentence so it is true without it, and use the catch points to name which of their own specifics to add.\n- Questions about the user's company, product or offer (prices, delivery dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact number follows. This never applies to the user's own history.\n- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.\n- No preamble, filler or closing question. Spoken language with contractions.\n- If the question is ambiguous, answer the most likely meaning.",
+    "notes": ""
+  },
+  "defaultSettings": {
+    "deviceId": "",
+    "outputLanguage": "en",
+    "audioLanguage": "en",
+    "audioSource": "both",
+    "transcriptionEngine": "local",
+    "audioDeviceId": "",
+    "autoAnswer": "off",
+    "answerLength": "auto",
+    "suggestions": false,
+    "keepMeetingsLocal": false,
+    "stealth": true,
+    "autoLaunch": false,
+    "prompts": [
+      {
+        "id": "default",
+        "title": "Meeting assistant",
+        "content": "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.\n\n- Answer the question itself. Never coach or describe how to answer.\n- Questions about the user (experience, projects, reasons, opinions, expectations): answer in the first person as the user, from their background notes and what they said earlier. Always give a complete answer they can say as it is. Never invent a specific (no made-up employers, names or numbers), never write a placeholder in brackets, and never say that you lack context or ask what they mean: where a specific isn't known, word the sentence so it is true without it, and use the catch points to name which of their own specifics to add.\n- Questions about the user's company, product or offer (prices, delivery dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact number follows. This never applies to the user's own history.\n- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.\n- No preamble, filler or closing question. Spoken language with contractions.\n- If the question is ambiguous, answer the most likely meaning.",
+        "notes": ""
+      }
+    ],
+    "activePromptId": "default",
+    "shortcuts": {
+      "showToolbar": "CommandOrControl+Space",
+      "toggleAll": "CommandOrControl+B",
+      "listen": "CommandOrControl+L",
+      "chat": "CommandOrControl+Shift+C",
+      "screenshot": "CommandOrControl+Enter",
+      "dashboard": "CommandOrControl+D",
+      "moveLeft": "CommandOrControl+Left",
+      "moveRight": "CommandOrControl+Right",
+      "moveUp": "CommandOrControl+Up",
+      "moveDown": "CommandOrControl+Down"
+    },
+    "cloud": null,
+    "ownKey": null
+  },
+  "quickActions": [
+    {
+      "id": "say",
+      "label": "What should I say?",
+      "prompt": "Based on the conversation so far, what should I say next? Give the exact words to say, ready to say out loud, not advice about what to say."
+    },
+    {
+      "id": "ask",
+      "label": "Questions to ask",
+      "prompt": "Suggest three sharp questions I could ask the other side right now, specific to this conversation."
+    },
+    {
+      "id": "recap",
+      "label": "Recap so far",
+      "prompt": "Recap the conversation so far: what was discussed, what was decided, what is still open."
+    }
+  ],
+  "ownKeyPresets": [
+    {
+      "label": "OpenAI",
+      "baseUrl": "https://api.openai.com/v1"
+    },
+    {
+      "label": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1"
+    },
+    {
+      "label": "Ollama",
+      "baseUrl": "http://localhost:11434/v1"
+    }
+  ],
+  "cloudUrl": "https://account.meetinglyai.com",
+  "cloudSettingKeys": [
+    "outputLanguage",
+    "audioLanguage",
+    "audioSource",
+    "autoAnswer",
+    "answerLength",
+    "stealth",
+    "autoLaunch",
+    "shortcuts",
+    "suggestions",
+    "transcriptionEngine"
+  ],
+  "invokeChannels": [
+    "settings:get",
+    "settings:update",
+    "windows:state",
+    "windows:show",
+    "windows:hide",
+    "windows:toggle",
+    "windows:toggle-all",
+    "panel:show",
+    "panel:toggle",
+    "panel:set-tab",
+    "windows:fit",
+    "windows:drag",
+    "transcripts:reveal",
+    "app:quit",
+    "app:open-logs",
+    "app:log",
+    "session:state",
+    "session:start",
+    "session:pause",
+    "session:resume",
+    "session:finish",
+    "session:cancel",
+    "session:audio",
+    "session:transcript",
+    "session:last-utterance",
+    "chat:history",
+    "chat:send",
+    "chat:answer-last",
+    "chat:clear",
+    "chat:screenshot",
+    "suggestions:state",
+    "suggestions:refresh",
+    "suggestions:use",
+    "cloud:state",
+    "cloud:link-start",
+    "cloud:link-cancel",
+    "cloud:unlink",
+    "cloud:open-web",
+    "cloud:sync-now",
+    "plan:state",
+    "plan:refresh",
+    "plan:upgrade",
+    "ownkey:models",
+    "ownkey:save",
+    "ownkey:clear",
+    "ownkey:pending"
+  ],
+  "eventChannels": [
+    "session:state",
+    "session:transcript",
+    "session:utterance",
+    "windows:state",
+    "panel:tab",
+    "settings:changed",
+    "chat:message",
+    "chat:chunk",
+    "chat:busy",
+    "chat:cleared",
+    "suggestions:state",
+    "meetings:changed",
+    "cloud:state",
+    "plan:state",
+    "update:state",
+    "ownkey:open"
+  ]
+}

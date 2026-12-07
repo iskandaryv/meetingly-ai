@@ -113,6 +113,19 @@ pub fn run() {
                 smoke::start(app.clone());
             }
             updater::start(app.clone());
+            // MEETINGLY_AUTOSTART=listen opens the live transcript and starts listening once the windows are up (manual
+            // testing; the user stops it from the toolbar).
+            if std::env::var("MEETINGLY_AUTOSTART").as_deref() == Ok("listen") && std::env::var("IGPT_SMOKE").is_err() {
+                let a = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
+                    a.windows.show_panel("transcript", false);
+                    match a.session.start().await {
+                        Ok(_) => crate::info!("app", "autostart: recording"),
+                        Err(e) => crate::warn!("app", "autostart failed: {e}"),
+                    }
+                });
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

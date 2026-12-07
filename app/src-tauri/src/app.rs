@@ -376,8 +376,21 @@ impl App {
         self.windows.set_panel_extra(extra);
     }
 
-    /// Pushes events from the services to the windows (registerIpc's second half).
+    /// Pushes events from the services to the windows (registerIpc's second half), and logs the lifecycle events that
+    /// matter when diagnosing a session afterwards (main.ts instrument()).
     fn wire_events(self: &Arc<Self>) {
+        let last_status = Mutex::new(String::new());
+        self.session.events.on("state", move |s| {
+            let status = s["status"].as_str().unwrap_or("").to_string();
+            let mut last = last_status.lock().unwrap();
+            if *last != status {
+                crate::info!("session", "status {status} connected={} source={} notice={}", s["connected"], s["audioSource"], s["notice"]);
+                *last = status;
+            }
+        });
+        self.session.events.on("utterance", |u| crate::info!("session", "utterance {} chars from {}", u["text"].as_str().map_or(0, |t| t.chars().count()), u["channel"]));
+        self.chat.events.on("message", |m| crate::info!("chat", "{}/{} {} chars", m["role"].as_str().unwrap_or(""), m["kind"].as_str().unwrap_or(""), m["text"].as_str().map_or(0, |t| t.chars().count())));
+        self.settings.on_change(|s, _| crate::info!("settings", "changed source={} autoAnswer={} answerLength={} audioLanguage={} outputLanguage={} stealth={}", s.audio_source, s.auto_answer, s.answer_length, s.audio_language, s.output_language, s.stealth));
         let w = self.windows.clone();
         let me = Arc::downgrade(self);
         self.session.events.on("state", move |state| {

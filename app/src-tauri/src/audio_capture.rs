@@ -101,7 +101,8 @@ struct Inbox {
 
 fn open_input(device: &cpal::Device, config: cpal::SupportedStreamConfig, inbox: Arc<Mutex<Inbox>>) -> Result<cpal::Stream, String> {
     let channels = config.channels().max(1) as usize;
-    let err = |e| crate::warn!("audio", "stream error: {e}");
+    // WASAPI reports an overrun as a loopback stream starts: routine, so only in the debug log.
+    let err = |e| crate::debug!("audio", "stream error: {e}");
     macro_rules! build {
         ($t:ty, $conv:expr) => {{
             let inbox = inbox.clone();

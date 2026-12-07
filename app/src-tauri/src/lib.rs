@@ -6,6 +6,7 @@ pub mod asr;
 pub mod asr_model;
 pub mod audio_capture;
 pub mod chat;
+mod chat_sim;
 pub mod cloud;
 pub mod deepgram;
 pub mod events;
@@ -72,6 +73,7 @@ fn dev_tool(args: &[String]) -> bool {
         Some("--asr-worker") => asr::worker_main(),
         Some("--audio-spike") => run(audio_spike::run(&args[2..]), "audio spike"),
         Some("--asr-spike") => run(asr_spike::run(&args[2..]), "asr spike"),
+        Some("--chat-sim") => run(chat_sim::run(&args[2..]), "chat simulator"),
         _ => return false,
     }
     true

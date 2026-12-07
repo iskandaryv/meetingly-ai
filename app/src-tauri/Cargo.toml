@@ -21,13 +21,25 @@ cpal = "0.18"
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sys-locale = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tokio = { version = "1", features = ["time", "macros", "sync", "rt-multi-thread", "process", "io-util", "fs"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+async-trait = "0.1"
+aes-gcm = "0.10"
+base64 = "0.22"
+rand = "0.8"
 xcap = "0.9"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
+  "Win32_Security_Cryptography",
 ] }
+
+[target.'cfg(not(windows))'.dependencies]
+keyring = { version = "3", features = ["apple-native", "sync-secret-service", "crypto-rust"] }
 
 [profile.dev]
 # Dependencies optimised once, our own code builds fast.

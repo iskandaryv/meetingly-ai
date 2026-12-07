@@ -2,6 +2,11 @@
 //! the two overlay windows with the real interface, and a self-check of what Windows reports about them.
 
 pub mod asr;
+pub mod events;
+pub mod llm;
+pub mod own_key;
+pub mod plan;
+pub mod secret_box;
 pub mod i18n;
 #[macro_use]
 pub mod logger;

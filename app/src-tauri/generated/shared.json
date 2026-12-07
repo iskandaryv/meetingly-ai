@@ -379,7 +379,10 @@
     "ownkey:models",
     "ownkey:save",
     "ownkey:clear",
-    "ownkey:pending"
+    "ownkey:pending",
+    "audio:start",
+    "audio:stop",
+    "audio:devices"
   ],
   "eventChannels": [
     "session:state",
@@ -394,6 +397,7 @@
     "chat:cleared",
     "suggestions:state",
     "meetings:changed",
+    "audio:levels",
     "cloud:state",
     "plan:state",
     "update:state",

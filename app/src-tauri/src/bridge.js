@@ -4,7 +4,11 @@
 ;(() => {
   const platform = "__PLATFORM__"
   window.api = {
-    invoke: (channel, ...args) => window.__TAURI_INTERNALS__.invoke("ipc_invoke", { channel, args }),
+    // Rejections become Error objects with a message, as from Electron's ipcRenderer.invoke.
+    invoke: (channel, ...args) =>
+      window.__TAURI_INTERNALS__.invoke("ipc_invoke", { channel, args }).catch((e) => {
+        throw new Error(typeof e === "string" ? e : (e && e.message) || String(e))
+      }),
     on: (channel, listener) => {
       let unlisten = null
       let removed = false

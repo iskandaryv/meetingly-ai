@@ -1,6 +1,7 @@
-//! Meetingly desktop app, Rust/Tauri port. Work in progress: today this is the window spike (step 1 of the port):
-//! the two overlay windows with the real interface, and a self-check of what Windows reports about them.
+//! Meetingly desktop app, Rust/Tauri port of the Electron app (app/electron). The React interface (app/src) runs
+//! unchanged: bridge.js gives it the same `window.api` the Electron preload did, over Tauri commands and events.
 
+pub mod app;
 pub mod asr;
 pub mod asr_model;
 pub mod audio_capture;
@@ -8,29 +9,32 @@ pub mod chat;
 pub mod cloud;
 pub mod deepgram;
 pub mod events;
+pub mod i18n;
 pub mod llm;
 pub mod local_asr;
+#[macro_use]
+pub mod logger;
+pub mod meetings;
 pub mod own_key;
 pub mod plan;
 pub mod refine_queue;
 pub mod reports;
+pub mod screen_capture;
 pub mod secret_box;
-pub mod i18n;
-#[macro_use]
-pub mod logger;
-pub mod meetings;
 pub mod session;
 pub mod settings;
 pub mod shared;
+pub mod smoke;
 pub mod suggestions;
 pub mod transcript_files;
 pub mod transcription;
+pub mod windows;
 mod asr_spike;
 mod audio_spike;
-mod spike;
 
 use serde_json::Value;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use std::sync::Arc;
+use tauri::{Manager, WebviewWindow};
 
 const BRIDGE: &str = include_str!("bridge.js");
 
@@ -46,84 +50,75 @@ fn platform() -> &'static str {
 
 /// The renderer's `window.api.invoke(channel, ...args)` arrives here (bridge.js).
 #[tauri::command]
-fn ipc_invoke(app: AppHandle, window: WebviewWindow, channel: String, args: Vec<Value>) -> Result<Value, String> {
-    spike::handle(&app, &window, &channel, args)
+async fn ipc_invoke(window: WebviewWindow, channel: String, args: Vec<Value>) -> Result<Value, String> {
+    let app = window.app_handle().state::<Arc<app::App>>().inner().clone();
+    let label = window.label().to_string();
+    let result = app.invoke(&label, &channel, args).await;
+    if let Err(e) = &result {
+        crate::error!("ipc", "{channel}: {e}");
+    }
+    result
 }
 
-/// One frameless overlay window: transparent, above everything, off the taskbar, hidden from screen capture, and
-/// created hidden so it can be shown without taking focus from the meeting app.
-fn overlay(app: &AppHandle, kind: &str, size: (f64, f64), at: (f64, f64), focusable: bool) -> tauri::Result<WebviewWindow> {
-    // The interface picks its window from the URL hash (src/main.tsx); set it before any page script runs.
-    let init = format!(
-        "if (!location.hash) history.replaceState(null, '', '#{kind}');\n{}",
-        BRIDGE.replace("__PLATFORM__", platform())
-    ) + "
-window.addEventListener('error', (e) => window.api.invoke('app:log', { level: 'error', scope: 'page', message: String(e.message) }));";
-    WebviewWindowBuilder::new(app, kind, WebviewUrl::App("index.html".into()))
-        .title("Meetingly")
-        .inner_size(size.0, size.1)
-        .position(at.0, at.1)
-        .decorations(false)
-        .transparent(true)
-        .shadow(false)
-        .resizable(false)
-        .always_on_top(true)
-        .visible_on_all_workspaces(true)
-        .skip_taskbar(true)
-        // MEETINGLY_SPIKE_VISIBLE=1 lets a screenshot see the windows (spike only).
-        .content_protected(std::env::var("MEETINGLY_SPIKE_VISIBLE").is_err())
-        .focused(false)
-        .focusable(focusable)
-        .visible(false)
-        .initialization_script(init)
-        .build()
+fn dev_tool(args: &[String]) -> bool {
+    let run = |r: Result<(), String>, what: &str| {
+        if let Err(e) = r {
+            eprintln!("{what} failed: {e}");
+            std::process::exit(1);
+        }
+    };
+    match args.get(1).map(String::as_str) {
+        // The same executable is also the speech worker (asr/mod.rs).
+        Some("--asr-worker") => asr::worker_main(),
+        Some("--audio-spike") => run(audio_spike::run(&args[2..]), "audio spike"),
+        Some("--asr-spike") => run(asr_spike::run(&args[2..]), "asr spike"),
+        _ => return false,
+    }
+    true
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
-    // The same executable is also the speech worker (asr/mod.rs) and the speech spike.
-    if args.get(1).map(String::as_str) == Some("--asr-worker") {
-        asr::worker_main();
+    if dev_tool(&args) {
         return;
     }
-    if args.get(1).map(String::as_str) == Some("--audio-spike") {
-        if let Err(e) = audio_spike::run(&args[2..]) {
-            eprintln!("audio spike failed: {e}");
-            std::process::exit(1);
-        }
-        return;
-    }
-    if args.get(1).map(String::as_str) == Some("--asr-spike") {
-        if let Err(e) = asr_spike::run(&args[2..]) {
-            eprintln!("asr spike failed: {e}");
-            std::process::exit(1);
-        }
-        return;
-    }
+    let bridge = BRIDGE.replace("__PLATFORM__", platform())
+        + "\nwindow.addEventListener('error', (e) => window.api.invoke('app:log', { level: 'error', scope: 'page', message: String(e.message) }));";
     tauri::Builder::default()
-        .manage(spike::State::default())
-        .invoke_handler(tauri::generate_handler![ipc_invoke])
-        .setup(|app| {
-            let handle = app.handle().clone();
-            let monitor = app.primary_monitor()?.ok_or("no monitor")?;
-            let scale = monitor.scale_factor();
-            let width = monitor.size().width as f64 / scale;
-            // Sizes from electron/windows/config.ts: the toolbar centred near the top, the panel under it.
-            let main = overlay(&handle, "main", (360.0, 44.0), ((width - 360.0) / 2.0, 40.0), true)?;
-            // Like the Electron app, the benchmark opens only the toolbar at startup (the panel is created on demand).
-            if std::env::var("MEETINGLY_BENCH").is_ok() {
-                return Ok(());
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(a) = app.try_state::<Arc<app::App>>() {
+                a.windows.center_main();
             }
-            let chat = overlay(&handle, "chat", (528.0, 380.0), ((width - 528.0) / 2.0, 80.0), true)?;
-            spike::start(handle, vec![main, chat]);
+        }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![ipc_invoke])
+        .setup(move |tauri_app| {
+            let handle = tauri_app.handle().clone();
+            let app = app::App::start(&handle, bridge.clone())?;
+            tauri_app.manage(app.clone());
+            #[cfg(target_os = "macos")]
+            tauri_app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            app.windows.create_main();
+            if let Err(e) = app.create_tray() {
+                crate::warn!("app", "tray: {e}");
+            }
+            if std::env::var("IGPT_SMOKE").is_ok() {
+                smoke::start(app.clone());
+            }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Meetingly");
-}
-
-#[allow(dead_code)]
-fn _assert_manager(app: &AppHandle) {
-    let _ = app.get_webview_window("main");
+        .build(tauri::generate_context!())
+        .expect("error while building Meetingly")
+        .run(|handle, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                // Closing the last window hides everything (the tray stays); only Quit exits.
+                if code.is_none() {
+                    api.prevent_exit();
+                }
+                let _ = handle;
+            }
+        });
 }

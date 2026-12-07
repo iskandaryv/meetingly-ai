@@ -14,7 +14,43 @@ fn read_wav(path: &str) -> Option<Vec<i16>> {
     Some(bytes[data + 8..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect())
 }
 
+/// IGPT_SMOKE=shots: the panel on each tab, the toolbar and panel area saved as PNGs in IGPT_SMOKE_SHOTS (needs
+/// "stealth": false in the profile's settings, or the windows are left out of the capture). Then quits.
+fn shots(app: Arc<App>) {
+    tauri::async_runtime::spawn(async move {
+        let dir = std::path::PathBuf::from(std::env::var("IGPT_SMOKE_SHOTS").unwrap_or_else(|_| std::env::temp_dir().join("meetingly-shots").to_string_lossy().into_owned()));
+        let _ = std::fs::create_dir_all(&dir);
+        tokio::time::sleep(Duration::from_secs(4)).await;
+        for tab in ["answers", "transcript", "settings"] {
+            app.windows.show_panel(tab, false);
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            let shot = tokio::task::spawn_blocking(|| -> Result<xcap::image::RgbaImage, String> {
+                let m = xcap::Monitor::all().map_err(|e| e.to_string())?.into_iter().find(|m| m.is_primary().unwrap_or(false)).ok_or("no monitor")?;
+                m.capture_image().map_err(|e| e.to_string())
+            })
+            .await;
+            let (Some(main), Some(chat)) = (app.windows.get("main"), app.windows.get("chat")) else { continue };
+            let scale = main.scale_factor().unwrap_or(1.0);
+            let (mp, cp, cs) = (main.outer_position().unwrap(), chat.outer_position().unwrap(), chat.outer_size().unwrap());
+            if let Ok(Ok(img)) = shot {
+                let x = (cp.x.min(mp.x) - 10).max(0) as u32;
+                let y = (mp.y - 10).max(0) as u32;
+                let w = (cs.width + 20).min(img.width().saturating_sub(x));
+                let h = ((cp.y + cs.height as i32 - mp.y) as u32 + 20).min(img.height().saturating_sub(y));
+                let crop = xcap::image::imageops::crop_imm(&img, x, y, w, h).to_image();
+                let _ = crop.save(dir.join(format!("{tab}.png")));
+            }
+            let _ = scale;
+        }
+        println!("SMOKE_SHOTS {}", dir.display());
+        app.quit();
+    });
+}
+
 pub fn start(app: Arc<App>) {
+    if std::env::var("IGPT_SMOKE").as_deref() == Ok("shots") {
+        return shots(app);
+    }
     tauri::async_runtime::spawn(async move {
         let started = Instant::now();
         let mut report = json!({});

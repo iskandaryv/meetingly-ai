@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": {
+      "../vendor/transcribe/win-x64/": "transcribe/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "../build/icon.ico"
+      }
+    }
+  }
+}

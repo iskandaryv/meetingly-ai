@@ -1,0 +1,93 @@
+name: Rust builds
+
+# The Rust (Tauri) desktop app, app/src-tauri, for Windows, macOS (Apple Silicon and Intel) and Linux. Built on
+# demand (Actions → Rust builds → Run workflow). Each build carries its update signature (TAURI_SIGNING_PRIVATE_KEY,
+# the matching public key is in tauri.conf.json); publishing is a separate step.
+#
+# macOS builds are ad-hoc signed like the Electron ones: Gatekeeper asks the user to allow the app once.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: meetingly-rust-windows
+            args: --bundles nsis
+          - name: macOS (Apple Silicon)
+            os: macos-15
+            artifact: meetingly-rust-mac-arm64
+            target: aarch64-apple-darwin
+            args: --bundles app,dmg --target aarch64-apple-darwin
+          - name: macOS (Intel)
+            os: macos-15
+            artifact: meetingly-rust-mac-x64
+            target: x86_64-apple-darwin
+            args: '--bundles app,dmg --target x86_64-apple-darwin --config {"bundle":{"resources":{"../vendor/transcribe/mac-arm64/":null,"../vendor/transcribe/mac-x64/":"transcribe/"}}}'
+          - name: Linux
+            os: ubuntu-22.04
+            artifact: meetingly-rust-linux
+            args: --bundles appimage,deb
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev \
+            libxdo-dev libdbus-1-dev libxcb1-dev libxrandr-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev patchelf
+      - run: npm ci
+      - run: npm run fetch:asr
+      - name: Shared constants are current
+        run: |
+          npx esbuild scripts/export-shared.ts --bundle --platform=node --format=cjs --outfile=/tmp/export-shared.cjs --log-level=warning
+          node /tmp/export-shared.cjs .
+          git diff --exit-code -- src-tauri/generated
+      - run: npx vite build --config vite.tauri.config.mts
+      - name: Rust tests
+        working-directory: app/src-tauri
+        run: cargo test --lib
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: npx -y @tauri-apps/cli@2.13.0 build ${{ matrix.args }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            app/src-tauri/target/**/release/bundle/nsis/*.exe
+            app/src-tauri/target/**/release/bundle/nsis/*.sig
+            app/src-tauri/target/**/release/bundle/dmg/*.dmg
+            app/src-tauri/target/**/release/bundle/macos/*.tar.gz
+            app/src-tauri/target/**/release/bundle/macos/*.sig
+            app/src-tauri/target/**/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/**/release/bundle/appimage/*.sig
+            app/src-tauri/target/**/release/bundle/deb/*.deb

@@ -535,6 +535,8 @@ impl App {
             } else {
                 me.session.finish().await;
             }
+            // A downloaded update goes in now; its installer restarts the app.
+            crate::updater::install_pending();
             me.handle.exit(0);
         });
     }

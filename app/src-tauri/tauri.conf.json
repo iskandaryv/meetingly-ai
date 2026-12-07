@@ -19,13 +19,22 @@
     "active": true,
     "icon": [
       "../build/icon.ico",
-      "../build/icon.png"
+      "../build/icon.png",
+      "../build/icon-1024.png"
     ],
-    "targets": [
-      "nsis"
-    ],
-    "resources": {
-      "../vendor/transcribe/win-x64/": "transcribe/"
+    "createUpdaterArtifacts": true,
+    "publisher": "Meetingly",
+    "shortDescription": "Meetingly: AI assistant for meetings and interviews"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM3MzMyNDY2QTU2OTU4RTgKUldUb1dHbWxaaVF6eC9xQzhEazFCYjJsYUdDZFN5SlQ2NXliaGRoQ1FIdllEQWtiOVVwZXhiTWgK",
+      "endpoints": [
+        "https://meetinglyai.com/download/rust/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

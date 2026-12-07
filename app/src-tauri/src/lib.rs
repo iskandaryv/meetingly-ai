@@ -29,6 +29,7 @@ pub mod smoke;
 pub mod suggestions;
 pub mod transcript_files;
 pub mod transcription;
+pub mod updater;
 pub mod windows;
 mod asr_spike;
 mod audio_spike;
@@ -96,6 +97,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![ipc_invoke])
         .setup(move |tauri_app| {
             let handle = tauri_app.handle().clone();
@@ -110,6 +112,7 @@ pub fn run() {
             if std::env::var("IGPT_SMOKE").is_ok() {
                 smoke::start(app.clone());
             }
+            updater::start(app.clone());
             Ok(())
         })
         .build(tauri::generate_context!())

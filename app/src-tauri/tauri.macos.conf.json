@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "resources": {
+      "../vendor/transcribe/mac-arm64/": "transcribe/"
+    },
+    "macOS": {
+      "entitlements": "../build/entitlements.mac.plist",
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    }
+  }
+}

@@ -3,6 +3,7 @@
 
 pub mod asr;
 pub mod asr_model;
+pub mod audio_capture;
 pub mod chat;
 pub mod cloud;
 pub mod deepgram;

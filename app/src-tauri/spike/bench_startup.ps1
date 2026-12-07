@@ -65,7 +65,12 @@ for ($i = 1; $i -le 3; $i++) {
   New-Item -ItemType Directory $dir | Out-Null
   Set-Content (Join-Path $dir "settings.json") '{"transcriptionEngine":"cloud"}'
   $results += Measure-App "Electron 1.3.3" $electron @("--user-data-dir=$dir") @{}
-  $results += Measure-App "Tauri spike" $tauri @() @{ MEETINGLY_BENCH = "1" }
-  Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+  # The Rust app on its own fresh profile (never the real one), same settings, no second-pass download.
+  $rust = Join-Path $env:TEMP "meetingly-bench-rust-$i"
+  Remove-Item -Recurse -Force $rust -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory $rust | Out-Null
+  Set-Content (Join-Path $rust "settings.json") '{"transcriptionEngine":"cloud"}'
+  $results += Measure-App "Rust app" $tauri @() @{ MEETINGLY_USER_DATA = $rust; MEETINGLY_REFINE = "0" }
+  Remove-Item -Recurse -Force $dir, $rust -ErrorAction SilentlyContinue
 }
 $results | Format-Table -AutoSize | Out-String -Width 200

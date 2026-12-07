@@ -436,36 +436,43 @@ export class CloudSync extends EventEmitter {
 
   /** Uploads meetings the account doesn't have yet, and ones changed here after the account's copy. */
   private async pushMeetings(): Promise<void> {
-    for (const m of this.deps.meetings.list()) {
-      if (m.localOnly) continue // recorded with "Keep meetings on this computer": never uploaded
-      if (m.status === "processing" && m.remoteId) continue // wait for the report
-      const remote = this.remoteUpdated.get(m.id)
-      if (m.remoteId && (remote === undefined || m.updatedAt <= remote + 1000)) continue
-      try {
-        const saved = await this.api<{ id: string; updated: string }>("PUT", `/api/app/meetings/${encodeURIComponent(m.id)}`, {
-          deviceId: this.deps.settings.deviceId(),
-          title: m.title,
-          startTime: m.startTime,
-          endTime: m.endTime,
-          duration: m.duration,
-          language: m.language,
-          status: m.status,
-          transcript: m.transcript,
-          fullTranscriptText: m.fullTranscriptText,
-          summary: m.summary ?? null
-        })
+    for (const listed of this.deps.meetings.list()) {
+      if (listed.localOnly) continue // recorded with "Keep meetings on this computer": never uploaded
+      if (listed.status === "processing" && listed.remoteId) continue // wait for the report
+      const remote = this.remoteUpdated.get(listed.id)
+      if (listed.remoteId && (remote === undefined || listed.updatedAt <= remote + 1000)) continue
+      let m: Meeting = listed
+      // A copy that changed while it was uploading (its report landed) is sent again at once: left for later, the
+      // server's newer time hid it and the meeting stayed on "processing" (2026-12-04, long meetings).
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let saved: { id: string; updated: string }
+        try {
+          saved = await this.api<{ id: string; updated: string }>("PUT", `/api/app/meetings/${encodeURIComponent(m.id)}`, {
+            deviceId: this.deps.settings.deviceId(),
+            title: m.title,
+            startTime: m.startTime,
+            endTime: m.endTime,
+            duration: m.duration,
+            language: m.language,
+            status: m.status,
+            transcript: m.transcript,
+            fullTranscriptText: m.fullTranscriptText,
+            summary: m.summary ?? null
+          })
+        } catch (err) {
+          console.warn("[cloud] meeting push failed:", m.id, (err as Error).message)
+          break
+        }
         const updated = Date.parse(saved.updated)
         this.remoteUpdated.set(m.id, updated)
-        // Onto the stored copy, not the one read before the upload: when the report landed meanwhile, writing `m` back
-        // left the meeting on "processing" for good (2026-12-04, long meetings). A copy changed during the upload keeps
-        // its newer time, so the next push sends it.
+        // Onto the stored copy, never the one read before the upload. (Same-millisecond saves happen: content counts.)
         const current = this.deps.meetings.get(m.id)
-        if (!current) continue
-        // (Same-millisecond saves happen: the content is compared too.)
-        const changed = current.updatedAt !== m.updatedAt || current.status !== m.status || current.title !== m.title || JSON.stringify(current.summary ?? null) !== JSON.stringify(m.summary ?? null)
+        if (!current) break
+        const changed =
+          current.updatedAt !== m.updatedAt || current.status !== m.status || current.title !== m.title || JSON.stringify(current.summary ?? null) !== JSON.stringify(m.summary ?? null)
         this.deps.meetings.save({ ...current, remoteId: saved.id, updatedAt: changed ? current.updatedAt : updated }, true)
-      } catch (err) {
-        console.warn("[cloud] meeting push failed:", m.id, (err as Error).message)
+        if (!changed) break
+        m = { ...current, remoteId: saved.id }
       }
     }
   }
@@ -476,6 +483,8 @@ export class CloudSync extends EventEmitter {
     this.remoteUpdated.set(r.localId, updated)
     const existing = this.deps.meetings.get(r.localId)
     if (existing && existing.updatedAt > updated + 1000) return // changed here since; the next push sends it
+    // "processing" only ever comes from this device's own upload in flight: it never replaces a finished meeting here.
+    if (existing && r.status === "processing" && existing.status !== "processing") return
     const meeting: Meeting = {
       id: r.localId,
       remoteId: r.id,

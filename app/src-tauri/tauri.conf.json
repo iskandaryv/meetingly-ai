@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../dist-tauri",
     "devUrl": "http://localhost:5176",
-    "beforeBuildCommand": "npx vite build --config vite.tauri.config.mts"
+    "beforeBuildCommand": ""
   },
   "app": {
     "withGlobalTauri": true,
@@ -16,7 +16,16 @@
     }
   },
   "bundle": {
-    "active": false,
-    "icon": ["../build/icon.ico", "../build/icon.png"]
+    "active": true,
+    "icon": [
+      "../build/icon.ico",
+      "../build/icon.png"
+    ],
+    "targets": [
+      "nsis"
+    ],
+    "resources": {
+      "../vendor/transcribe/win-x64/": "transcribe/"
+    }
   }
 }

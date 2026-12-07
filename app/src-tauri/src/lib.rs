@@ -3,6 +3,7 @@
 
 pub mod asr;
 mod asr_spike;
+mod audio_spike;
 mod spike;
 
 use serde_json::Value;
@@ -63,6 +64,13 @@ pub fn run() {
         asr::worker_main();
         return;
     }
+    if args.get(1).map(String::as_str) == Some("--audio-spike") {
+        if let Err(e) = audio_spike::run(&args[2..]) {
+            eprintln!("audio spike failed: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if args.get(1).map(String::as_str) == Some("--asr-spike") {
         if let Err(e) = asr_spike::run(&args[2..]) {
             eprintln!("asr spike failed: {e}");
@@ -80,6 +88,10 @@ pub fn run() {
             let width = monitor.size().width as f64 / scale;
             // Sizes from electron/windows/config.ts: the toolbar centred near the top, the panel under it.
             let main = overlay(&handle, "main", (360.0, 44.0), ((width - 360.0) / 2.0, 40.0), true)?;
+            // Like the Electron app, the benchmark opens only the toolbar at startup (the panel is created on demand).
+            if std::env::var("MEETINGLY_BENCH").is_ok() {
+                return Ok(());
+            }
             let chat = overlay(&handle, "chat", (528.0, 380.0), ((width - 528.0) / 2.0, 80.0), true)?;
             spike::start(handle, vec![main, chat]);
             Ok(())

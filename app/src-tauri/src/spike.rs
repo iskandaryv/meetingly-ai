@@ -19,7 +19,12 @@ pub struct State {
 pub fn handle(app: &AppHandle, window: &WebviewWindow, channel: &str, args: Vec<Value>) -> Result<Value, String> {
     let state = app.state::<State>();
     Ok(match channel {
-        "settings:get" => serde_json::from_str(DEFAULT_SETTINGS).map_err(|e| e.to_string())?,
+        "settings:get" => {
+            if std::env::var("MEETINGLY_BENCH").is_ok() {
+                let _ = window.show();
+            }
+            serde_json::from_str(DEFAULT_SETTINGS).map_err(|e| e.to_string())?
+        }
         "session:state" => json!({ "status": "idle", "startedAt": null, "notice": null, "connected": false, "audioSource": "both", "audioDeviceId": "" }),
         "windows:state" => json!({ "chat": true, "panelTab": "chat" }),
         "plan:state" => json!({ "status": "signed-out" }),
@@ -43,6 +48,9 @@ pub fn handle(app: &AppHandle, window: &WebviewWindow, channel: &str, args: Vec<
 }
 
 pub fn start(app: AppHandle, windows: Vec<WebviewWindow>) {
+    if std::env::var("MEETINGLY_BENCH").is_ok() {
+        return; // the benchmark only times startup and reads memory from outside
+    }
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3)); // let both pages load
         let before = native::foreground();
@@ -65,6 +73,8 @@ pub fn start(app: AppHandle, windows: Vec<WebviewWindow>) {
         }
         std::thread::sleep(Duration::from_millis(1500));
 
+        let screenshot = screenshot_check(&windows);
+
         let state = app.state::<State>();
         let ours: Vec<isize> = windows.iter().map(native::hwnd).collect();
         let report = json!({
@@ -76,6 +86,7 @@ pub fn start(app: AppHandle, windows: Vec<WebviewWindow>) {
             "windows": windows.iter().map(|w| (w.label().to_string(), native::describe(w))).collect::<BTreeMap<_, _>>(),
             "rendered": state.rendered.lock().unwrap().clone(),
             "unhandledChannels": state.unhandled.lock().unwrap().clone(),
+            "screenshot": screenshot,
         });
         println!("SPIKE_REPORT {}", report);
         if std::env::var("MEETINGLY_SPIKE").is_ok() {
@@ -136,4 +147,59 @@ mod native {
     pub fn describe(w: &WebviewWindow) -> Value {
         json!({ "visible": w.is_visible().unwrap_or(false) })
     }
+}
+
+/// Captures the screen with the windows showing, then hidden, and compares the toolbar's area between the two with
+/// an area of the same size elsewhere as the control. A window hidden from capture leaves its area unchanged.
+/// Nothing is saved.
+fn screenshot_check(windows: &[WebviewWindow]) -> Value {
+    let started = std::time::Instant::now();
+    let monitor = match xcap::Monitor::all().ok().and_then(|m| m.into_iter().find(|m| m.is_primary().unwrap_or(false))) {
+        Some(m) => m,
+        None => return json!({ "error": "no primary monitor" }),
+    };
+    let shown = match monitor.capture_image() {
+        Ok(img) => img,
+        Err(e) => return json!({ "error": e.to_string() }),
+    };
+    let capture_ms = started.elapsed().as_millis();
+    let main = &windows[0];
+    let (pos, size) = (main.outer_position().unwrap(), main.outer_size().unwrap());
+    for w in windows {
+        let _ = w.hide();
+    }
+    std::thread::sleep(Duration::from_millis(400));
+    let hidden = monitor.capture_image();
+    for w in windows {
+        let _ = w.show();
+    }
+    let hidden = match hidden {
+        Ok(img) => img,
+        Err(e) => return json!({ "error": e.to_string() }),
+    };
+    let (w, h) = (shown.width(), shown.height());
+    let diff = |x0: i32, y0: i32| -> f64 {
+        let (mut total, mut n) = (0u64, 0u64);
+        for y in y0.max(0)..(y0 + size.height as i32).min(h as i32) {
+            for x in x0.max(0)..(x0 + size.width as i32).min(w as i32) {
+                let a = shown.get_pixel(x as u32, y as u32).0;
+                let b = hidden.get_pixel(x as u32, y as u32).0;
+                total += (0..3).map(|i| (a[i] as i32 - b[i] as i32).unsigned_abs() as u64).sum::<u64>();
+                n += 3;
+            }
+        }
+        if n == 0 { -1.0 } else { total as f64 / n as f64 }
+    };
+    let inside = diff(pos.x, pos.y);
+    // Control: the same size, just below the panel.
+    let control = diff(pos.x, pos.y + 600);
+    json!({
+        "screen": format!("{w}x{h}"),
+        "captureMs": capture_ms,
+        "toolbarAreaChange": (inside * 100.0).round() / 100.0,
+        "controlAreaChange": (control * 100.0).round() / 100.0,
+        // Visible in captures, the toolbar would change its area by tens of levels; excluded, it changes no more than
+        // the rest of the screen does between two captures.
+        "windowsLeftOutOfCapture": inside <= control + 2.0,
+    })
 }

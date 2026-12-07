@@ -11,3 +11,7 @@ release/
 .vscode/
 *.local
 app/vendor/transcribe/
+src-tauri/target/
+src-tauri/gen/
+dist-tauri/
+node_modules

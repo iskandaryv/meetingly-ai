@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Meetingly",
+  "version": "0.0.0",
+  "identifier": "com.aiprimetech.meetingly",
+  "build": {
+    "frontendDist": "../dist-tauri",
+    "devUrl": "http://localhost:5176",
+    "beforeBuildCommand": "npx vite build --config vite.tauri.config.mts"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["../build/icon.ico", "../build/icon.png"]
+  }
+}

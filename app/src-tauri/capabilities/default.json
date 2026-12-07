@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The app's own windows: commands and events only.",
+  "windows": ["main", "chat"],
+  "permissions": ["core:default"]
+}

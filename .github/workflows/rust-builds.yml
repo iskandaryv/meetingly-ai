@@ -36,7 +36,7 @@ jobs:
             os: macos-15
             artifact: meetingly-rust-mac-x64
             target: x86_64-apple-darwin
-            args: '--bundles app,dmg --target x86_64-apple-darwin --config {"bundle":{"resources":{"../vendor/transcribe/mac-arm64/":null,"../vendor/transcribe/mac-x64/":"transcribe/"}}}'
+            args: --bundles app,dmg --target x86_64-apple-darwin --config src-tauri/tauri.mac-x64.conf.json
           - name: Linux
             os: ubuntu-22.04
             artifact: meetingly-rust-linux

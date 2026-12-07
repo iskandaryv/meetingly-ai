@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../vendor/transcribe/mac-arm64/": null,
+      "../vendor/transcribe/mac-x64/": "transcribe/"
+    }
+  }
+}

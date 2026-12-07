@@ -2,6 +2,7 @@
 //! the two overlay windows with the real interface, and a self-check of what Windows reports about them.
 
 pub mod asr;
+pub mod chat;
 pub mod events;
 pub mod llm;
 pub mod own_key;

@@ -128,25 +128,30 @@ flowchart LR
 
 ## Разработка
 
+Начиная с версии 1.3.5 десктопное приложение написано на Rust ([Tauri 2](https://tauri.app)): захват аудио, распознавание речи на устройстве, AI-запросы, синхронизация аккаунта, окна и обновления. Интерфейс использует тот же код React, отображаемый в системном веб-представлении.
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | Команда | Что делает |
 |---|---|
-| `npm run dev` | Запуск с горячей перезагрузкой |
-| `npm test` | Модульные тесты |
-| `npm run typecheck` | Проверка типов main и renderer |
-| `npm run smoke` | Открывает каждое окно в headless-режиме и завершается с ошибкой при ошибках renderer (`node scripts/smoke.mjs ownkey` проверяет сценарий с собственным ключом) |
-| `npm run dist:win` | Собирает установщик Windows (macOS и Linux собираются в GitHub Actions) |
+| `cargo test --lib` (в `app/src-tauri`) | Модульные тесты Rust, включая тесты автоответов |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | Запустить приложение с временным профилем, проверить окна, транскрипцию, AI и снимки экрана, затем выйти |
+| `npx @tauri-apps/cli build` | Собрать установщик для этого компьютера (сборки для всех платформ выполняются в GitHub Actions) |
+| `npm test` | Тесты интерфейса и общего кода |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ docs/     images for this page
 
 ### Он работает с Zoom, Google Meet и Microsoft Teams?
 
-Да, и с любым другим приложением для звонков. Meetingly захватывает аудио вашего компьютера (loopback на Windows, audio tap на macOS 13 и новее, монитор-устройства PulseAudio на Linux), поэтому к встрече никто не подключается и другая сторона не видит бота.
+Да, как и с любым другим приложением для звонков. Meetingly захватывает звук компьютера (loopback на Windows, перехват аудио на macOS 14.6 и новее, устройства мониторинга PulseAudio на Linux), поэтому к встрече ничего не подключается и собеседники не видят бота.
 
 ### Он скрыт при демонстрации экрана? Его невозможно обнаружить?
 

@@ -128,25 +128,30 @@ The installers aren't code-signed yet, so the first launch asks once:
 
 ## Development
 
+Since 1.3.5 the desktop app is written in Rust ([Tauri 2](https://tauri.app)): audio capture, on-device speech recognition, AI requests, account sync, windows and updates. The interface is the same React code drawn in the system's web view.
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Run with hot reload |
-| `npm test` | Unit tests |
-| `npm run typecheck` | Type-check main and renderer |
-| `npm run smoke` | Open every window headless and fail on renderer errors (`node scripts/smoke.mjs ownkey` tests the own-key flow) |
-| `npm run dist:win` | Build the Windows installer (macOS and Linux build in GitHub Actions) |
+| `cargo test --lib` (in `app/src-tauri`) | Rust unit tests, including the auto-answer tests |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | Start the app on a throwaway profile, check windows, transcription, AI and screenshots, quit |
+| `npx @tauri-apps/cli build` | Build the installer for this computer (all platforms build in GitHub Actions) |
+| `npm test` | Interface and shared code tests |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ Yes. It does the same job (live answers in an overlay during a call), and it is 
 
 ### Does it work with Zoom, Google Meet and Microsoft Teams?
 
-Yes, and with any other call app. Meetingly captures your computer's audio (loopback on Windows, an audio tap on macOS 13 and later, PulseAudio monitor devices on Linux), so nothing joins the meeting and the other side sees no bot.
+Yes, and with any other call app. Meetingly captures your computer's audio (loopback on Windows, an audio tap on macOS 14.6 and later, PulseAudio monitor devices on Linux), so nothing joins the meeting and the other side sees no bot.
 
 ### Is it hidden from screen sharing? Is it undetectable?
 

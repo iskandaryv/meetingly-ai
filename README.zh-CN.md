@@ -128,25 +128,30 @@ flowchart LR
 
 ## 开发
 
+从 1.3.5 版本起，桌面应用使用 Rust（[Tauri 2](https://tauri.app)）编写，负责音频采集、设备端语音识别、AI 请求、账户同步、窗口和更新。界面仍使用相同的 React 代码，并在系统 WebView 中呈现。
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | 命令 | 作用 |
 |---|---|
-| `npm run dev` | 以热重载方式运行 |
-| `npm test` | 单元测试 |
-| `npm run typecheck` | 对 main 和 renderer 进行类型检查 |
-| `npm run smoke` | 以无头模式打开每个窗口，并在 renderer 出错时失败（`node scripts/smoke.mjs ownkey` 测试自带密钥流程） |
-| `npm run dist:win` | 构建 Windows 安装包（macOS 和 Linux 在 GitHub Actions 中构建） |
+| `cargo test --lib`（在 `app/src-tauri` 中） | Rust 单元测试，包括自动回答测试 |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | 使用临时配置启动应用，检查窗口、转录、AI 和截图，然后退出 |
+| `npx @tauri-apps/cli build` | 为当前计算机构建安装程序（所有平台均通过 GitHub Actions 构建） |
+| `npm test` | 界面和共享代码测试 |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ docs/     images for this page
 
 ### 它支持 Zoom、Google Meet 和 Microsoft Teams 吗？
 
-支持，也支持任何其他通话应用。Meetingly 会捕获你电脑的音频（Windows 上的 loopback，macOS 13 及更高版本上的 audio tap，Linux 上的 PulseAudio 监听设备），因此不会有任何东西加入会议，对方也看不到机器人。
+可以，也支持任何其他通话应用。Meetingly 会采集计算机音频（Windows 上使用回环，macOS 14.6 及更高版本上使用音频捕获，Linux 上使用 PulseAudio 监听设备），因此不会有任何程序加入会议，对方也看不到机器人。
 
 ### 它会在屏幕共享中隐藏吗？它不可检测吗？
 

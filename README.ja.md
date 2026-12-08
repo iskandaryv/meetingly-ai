@@ -128,25 +128,30 @@ flowchart LR
 
 ## 開発
 
+1.3.5以降、デスクトップアプリはRust（[Tauri 2](https://tauri.app)）で実装されています。音声キャプチャ、デバイス上の音声認識、AIリクエスト、アカウント同期、ウィンドウ、アップデートを処理します。インターフェースは、システムのWebビューに描画される同じReactコードです。
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | コマンド | 内容 |
 |---|---|
-| `npm run dev` | ホットリロード付きで実行 |
-| `npm test` | ユニットテスト |
-| `npm run typecheck` | メインとレンダラーの型チェック |
-| `npm run smoke` | すべてのウィンドウをヘッドレスで開き、レンダラーエラーで失敗（`node scripts/smoke.mjs ownkey` は own-key フローをテスト） |
-| `npm run dist:win` | Windows インストーラーをビルド（macOS と Linux は GitHub Actions でビルド） |
+| `cargo test --lib`（`app/src-tauri`内） | 自動回答テストを含むRustユニットテスト |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | 一時プロファイルでアプリを起動し、ウィンドウ、文字起こし、AI、スクリーンショットを確認して終了 |
+| `npx @tauri-apps/cli build` | このコンピューター用のインストーラーをビルド（全プラットフォーム向けのビルドはGitHub Actionsで実行） |
+| `npm test` | インターフェースと共有コードのテスト |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ docs/     images for this page
 
 ### Zoom、Google Meet、Microsoft Teams で動作しますか？
 
-はい。他の通話アプリでも動作します。Meetingly はコンピューターの音声をキャプチャするため（Windows ではループバック、macOS 13 以降ではオーディオタップ、Linux では PulseAudio モニターデバイス）、会議に何も参加せず、相手側にボットは見えません。
+はい、ほかの通話アプリでも使えます。Meetinglyはコンピューターの音声（Windowsではループバック、macOS 14.6以降ではオーディオタップ、LinuxではPulseAudioモニターデバイス）をキャプチャするため、会議に何かが参加することはなく、相手側にボットは表示されません。
 
 ### 画面共有から非表示になりますか？検出不能ですか？
 

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   # The Rust app lives on the tauri branch until it replaces the Electron one.
   push:
-    branches: [tauri]
+    branches: [main, tauri]
     paths: ["app/src-tauri/**", "app/src/**", "app/shared/**", "app/package.json", ".github/workflows/rust-builds.yml"]
 
 permissions:

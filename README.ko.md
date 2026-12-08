@@ -128,25 +128,30 @@ flowchart LR
 
 ## 개발
 
+1.3.5부터 데스크톱 앱은 Rust([Tauri 2](https://tauri.app))로 작성되었습니다. 오디오 캡처, 온디바이스 음성 인식, AI 요청, 계정 동기화, 창 및 업데이트를 처리합니다. 인터페이스는 시스템 웹 뷰에서 렌더링되는 동일한 React 코드입니다.
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | 명령어 | 설명 |
 |---|---|
-| `npm run dev` | 핫 리로드로 실행 |
-| `npm test` | 단위 테스트 |
-| `npm run typecheck` | main과 renderer 타입 검사 |
-| `npm run smoke` | 모든 창을 헤드리스로 열고 renderer 오류가 있으면 실패 처리(`node scripts/smoke.mjs ownkey`는 자체 키 흐름을 테스트) |
-| `npm run dist:win` | Windows 설치 프로그램 빌드(macOS 및 Linux 빌드는 GitHub Actions에서 수행) |
+| `cargo test --lib` (`app/src-tauri`에서) | 자동 답변 테스트를 포함한 Rust 단위 테스트 |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | 임시 프로필로 앱을 시작하고 창, 전사, AI 및 스크린샷을 확인한 후 종료 |
+| `npx @tauri-apps/cli build` | 이 컴퓨터용 설치 프로그램 빌드(모든 플랫폼은 GitHub Actions에서 빌드) |
+| `npm test` | 인터페이스 및 공유 코드 테스트 |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ docs/     images for this page
 
 ### Zoom, Google Meet, Microsoft Teams에서 작동하나요?
 
-예, 다른 모든 통화 앱에서도 작동합니다. Meetingly는 컴퓨터의 오디오(Windows의 루프백, macOS 13 이상에서 오디오 탭, Linux의 PulseAudio 모니터 장치)를 캡처하므로, 회의에 아무것도 참여하지 않고 상대방에게 봇이 보이지 않습니다.
+예, 다른 모든 통화 앱에서도 사용할 수 있습니다. Meetingly는 컴퓨터의 오디오(Windows에서는 루프백, macOS 14.6 이상에서는 오디오 탭, Linux에서는 PulseAudio 모니터 장치)를 캡처하므로, 회의에 별도로 참여하는 대상이 없고 상대방에게 봇이 표시되지 않습니다.
 
 ### 화면 공유에서 숨겨지나요? 감지 불가능한가요?
 

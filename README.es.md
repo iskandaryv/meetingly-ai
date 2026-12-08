@@ -128,25 +128,30 @@ Los instaladores aún no están firmados con código, así que el primer inicio 
 
 ## Desarrollo
 
+Desde la versión 1.3.5, la aplicación de escritorio está escrita en Rust ([Tauri 2](https://tauri.app)): captura de audio, reconocimiento de voz en el dispositivo, solicitudes de IA, sincronización de cuentas, ventanas y actualizaciones. La interfaz usa el mismo código React, renderizado en la vista web del sistema.
+
 ```bash
 cd app
 npm install
-npm run fetch:asr   # speech engine for your platform
-npm run dev
+npm run fetch:asr                               # speech engine for your platform
+npx vite build --config vite.tauri.config.mts   # the interface
+cd src-tauri
+cargo run                                       # the app
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Ejecuta con recarga en caliente |
-| `npm test` | Pruebas unitarias |
-| `npm run typecheck` | Comprueba tipos en main y renderer |
-| `npm run smoke` | Abre cada ventana en modo headless y falla ante errores de renderer (`node scripts/smoke.mjs ownkey` prueba el flujo con clave propia) |
-| `npm run dist:win` | Genera el instalador de Windows (macOS y Linux se generan en GitHub Actions) |
+| `cargo test --lib` (en `app/src-tauri`) | Pruebas unitarias de Rust, incluidas las pruebas de respuesta automática |
+| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | Inicia la aplicación con un perfil temporal, comprueba las ventanas, la transcripción, la IA y las capturas de pantalla, y ciérrala |
+| `npx @tauri-apps/cli build` | Compila el instalador para este equipo (todas las plataformas se compilan en GitHub Actions) |
+| `npm test` | Pruebas de la interfaz y del código compartido |
 
 ```
-app/      desktop app: Electron 44, React 19, Vite 8, TypeScript, Tailwind
-relay/    the small Node service behind the hosted plans (holds the API keys, picks the model per task)
-docs/     images for this page
+app/src-tauri/  desktop app: Rust, Tauri 2, transcribe.cpp for on-device speech
+app/src/        its interface: React 19, Vite 8, TypeScript, Tailwind
+app/electron/   the previous Electron app (Linux 1.3.4, and the 1.3.5 update that moves Windows installs to Rust)
+relay/          the small Node service behind the hosted plans (holds the API keys, picks the model per task)
+docs/           images for this page
 ```
 
 ## FAQ
@@ -161,7 +166,7 @@ Sí. Hace el mismo trabajo (respuestas en directo en una superposición durante 
 
 ### ¿Funciona con Zoom, Google Meet y Microsoft Teams?
 
-Sí, y con cualquier otra app de llamadas. Meetingly captura el audio de tu ordenador (loopback en Windows, una toma de audio en macOS 13 y posteriores, dispositivos de monitor PulseAudio en Linux), así que nada se une a la reunión y la otra parte no ve ningún bot.
+Sí, y con cualquier otra aplicación de llamadas. Meetingly captura el audio de tu equipo (loopback en Windows, una captura de audio en macOS 14.6 y versiones posteriores, dispositivos de monitorización PulseAudio en Linux), por lo que nada se une a la reunión y la otra parte no ve ningún bot.
 
 ### ¿Se oculta al compartir pantalla? ¿Es indetectable?
 

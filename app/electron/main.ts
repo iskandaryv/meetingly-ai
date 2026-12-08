@@ -25,6 +25,7 @@ import { createTray } from "./tray"
 import { WindowManager } from "./windows/WindowManager"
 import { runRefineSmoke, runSmokeTest } from "./smoke"
 import { startAutoUpdates } from "./updater"
+import { moveToRust } from "./move-to-rust"
 
 // Smoke runs use their own profile so they neither collide with a running install
 // (single-instance lock) nor touch its settings and meetings.
@@ -174,6 +175,16 @@ function bootstrap(): void {
         isBusy: () => session.state().status !== "idle",
         onState: (state) => windows.broadcast("update:state", state)
       })
+      // 1.3.5 on Windows: the install moves to the Rust app (move-to-rust.ts); Mac and Linux move through their feeds.
+      setTimeout(
+        () =>
+          void moveToRust({
+            logger,
+            isBusy: () => session.state().status !== "idle",
+            onInstalling: (version) => windows.broadcast("update:state", { status: "installing", version })
+          }),
+        3000
+      )
     }
     // The meeting language's second-pass model comes after the live one (which the first Listen needs), and again
     // whenever the meeting language changes.

@@ -11,7 +11,7 @@ on:
   # The Rust app lives on the tauri branch until it replaces the Electron one.
   push:
     branches: [tauri]
-    paths: ["app/src-tauri/**", "app/src/**", "app/shared/**", ".github/workflows/rust-builds.yml"]
+    paths: ["app/src-tauri/**", "app/src/**", "app/shared/**", "app/package.json", ".github/workflows/rust-builds.yml"]
 
 permissions:
   contents: read

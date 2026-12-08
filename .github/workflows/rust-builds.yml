@@ -81,6 +81,15 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: npx -y @tauri-apps/cli@2.13.0 build ${{ matrix.args }}
+      # The Electron app's Mac updater installs a zip of the .app (made with ditto, so permissions and signature
+      # survive): this is how installed Electron copies move to the Rust app.
+      - name: Mac zip for the Electron updater
+        if: runner.os == 'macOS'
+        run: |
+          cd src-tauri/target/${{ matrix.target }}/release/bundle/macos
+          ARCH=$([ "${{ matrix.target }}" = "aarch64-apple-darwin" ] && echo arm64 || echo x64)
+          ditto -c -k --keepParent Meetingly.app "Meetingly-$(node -p "require('../../../../../../package.json').version")-$ARCH.zip"
+          ls -la
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
@@ -91,6 +100,7 @@ jobs:
             app/src-tauri/target/**/release/bundle/nsis/*.sig
             app/src-tauri/target/**/release/bundle/dmg/*.dmg
             app/src-tauri/target/**/release/bundle/macos/*.tar.gz
+            app/src-tauri/target/**/release/bundle/macos/*.zip
             app/src-tauri/target/**/release/bundle/macos/*.sig
             app/src-tauri/target/**/release/bundle/appimage/*.AppImage
             app/src-tauri/target/**/release/bundle/appimage/*.sig

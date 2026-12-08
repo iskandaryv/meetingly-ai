@@ -100,6 +100,56 @@ describe("formatTranscript", () => {
 })
 
 describe("ChatService priorities", () => {
+  it("does not auto-answer its own spoken audio captured by system loopback", async () => {
+    const { ChatService } = await import("../electron/services/chat")
+    let calls = 0
+    const chat = new ChatService({
+      settings: { get: () => ({ autoAnswer: "always", answerLength: "auto" }), activePrompt: () => DEFAULT_PROMPT } as never,
+      llm: { chat: async () => { calls++; return { text: "answer" } }, languageInstruction: () => "" } as never,
+      session: { transcriptText: () => "" } as never,
+      capture: async () => ({}) as never
+    })
+    chat.setSpeechActive(true)
+    await chat.autoAnswer({ text: "Redis is fast because it stores data in memory.", speaker: null, channel: "them", timestamp: Date.now() })
+    chat.setSpeechActive(false)
+    await chat.autoAnswer({ text: "Redis is fast because it stores data in memory.", speaker: null, channel: "them", timestamp: Date.now() })
+    expect(calls).toBe(0)
+  })
+
+  it("drops an undecided auto-answer and any queued utterance when playback starts", async () => {
+    const { ChatService } = await import("../electron/services/chat")
+    let completeProbe: (() => void) | undefined
+    let calls = 0
+    const chat = new ChatService({
+      settings: { get: () => ({ autoAnswer: "questions", answerLength: "auto" }), activePrompt: () => DEFAULT_PROMPT } as never,
+      llm: {
+        chat: (_messages: unknown, onChunk?: (text: string) => void) => {
+          calls++
+          if (calls > 1) return Promise.resolve({ text: "An unexpected second answer." })
+          return new Promise<{ text: string }>((resolve) => {
+            completeProbe = () => {
+              const text = "Here is the answer."
+              onChunk?.(text)
+              resolve({ text })
+            }
+          })
+        },
+        languageInstruction: () => ""
+      } as never,
+      session: { transcriptText: () => "" } as never,
+      capture: async () => ({}) as never
+    })
+    const heard = (text: string) => ({ text, channel: "them" as const, speaker: null, timestamp: 0 })
+    const probe = chat.autoAnswer(heard("What is Redis?"))
+    await chat.autoAnswer(heard("What is a cache?"))
+    chat.setSpeechActive(true)
+    expect(completeProbe).toBeDefined()
+    completeProbe?.()
+    await probe
+    expect(chat.getHistory()).toEqual([])
+    expect(calls).toBe(1)
+  })
+
   it("a screen analysis is not blocked by an auto-answer check still deciding", async () => {
     const { ChatService, SKIP_TOKEN } = await import("../electron/services/chat")
     const { DEFAULT_PROMPT } = await import("../shared/types")

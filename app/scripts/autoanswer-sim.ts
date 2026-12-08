@@ -50,7 +50,7 @@ async function complete(messages: { role: string; content: string }[], onChunk: 
   return { text, tokens }
 }
 
-const SCENARIOS: { name: string; lang: string; lines: string[]; want: number }[] = [
+export const SCENARIOS: { name: string; lang: string; lines: string[]; want: number }[] = [
   { name: "one question, speaker pauses inside it", lang: "en", want: 1, lines: ["So how would you design,", "a rate limiter for a public API?", "Take your time."] },
   { name: "question, then filler from the interviewer", lang: "en", want: 1, lines: ["Can you explain what a deadlock is?", "Mm-hmm.", "Okay, makes sense.", "Right, thanks."] },
   { name: "setup sentences, then the question", lang: "en", want: 1, lines: ["Imagine we have a payments service.", "It gets ten thousand requests per second.", "How would you make sure no payment is processed twice?", "Sure, go ahead."] },
@@ -67,7 +67,7 @@ const SCENARIOS: { name: string; lang: string; lines: string[]; want: number }[]
 ]
 
 /** A second set the wording was not tuned on (SIM_SET=2): other languages, speech without punctuation, no question at all. */
-const HOLDOUT: typeof SCENARIOS = [
+export const HOLDOUT: typeof SCENARIOS = [
   { name: "no punctuation, as speech models write", lang: "en", want: 1, lines: ["what is the difference between a process and a thread"] },
   { name: "false start, then the question", lang: "en", want: 1, lines: ["okay so um", "can you tell me about your experience with python"] },
   { name: "statement, then a question about it", lang: "en", want: 1, lines: ["We use React here.", "Have you worked with it?"] },
@@ -84,7 +84,7 @@ const HOLDOUT: typeof SCENARIOS = [
 if (process.env.SIM_SET === "2") SCENARIOS.splice(0, SCENARIOS.length, ...HOLDOUT)
 
 /** A third set, written after the wording was final (SIM_SET=3). */
-const FINAL: typeof SCENARIOS = [
+export const FINAL: typeof SCENARIOS = [
   { name: "unpunctuated lead-in, then the question", lang: "en", want: 1, lines: ["so tell me", "what do you know about our company"] },
   { name: "question, then an open invitation", lang: "en", want: 1, lines: ["Do you have any questions for us?", "Anything at all."] },
   { name: "remark, question, reassurance", lang: "en", want: 1, lines: ["I see you worked at Google.", "What did you do there?", "Take your time, no pressure."] },
@@ -104,7 +104,7 @@ if (process.env.SIM_SET === "3") SCENARIOS.splice(0, SCENARIOS.length, ...FINAL)
  * SIM_SET=4: nothing ends in punctuation, as about a third of real utterances don't. Complete questions must still be
  * answered (a missed question is worse than a repeated answer), statements must not be.
  */
-const UNPUNCTUATED: typeof SCENARIOS = [
+export const UNPUNCTUATED: typeof SCENARIOS = [
   { name: "complete question, no punctuation", lang: "en", want: 1, lines: ["what would you say is your biggest weakness"] },
   { name: "long complete question, no punctuation", lang: "en", want: 1, lines: ["so in your previous role you mentioned working with microservices can you walk me through how you handled communication between the services"] },
   { name: "request, no punctuation", lang: "en", want: 1, lines: ["tell me about a time you had to deal with a difficult stakeholder"] },
@@ -123,7 +123,7 @@ if (process.env.SIM_SET === "all") SCENARIOS.push(...HOLDOUT, ...FINAL, ...UNPUN
  * SIM_SET=quality: what the answers themselves say with the built-in instructions and no background notes (most
  * accounts). Printed in full, to be read: no brackets to fill in, nothing invented, sayable as is.
  */
-const QUALITY: typeof SCENARIOS = [
+export const QUALITY: typeof SCENARIOS = [
   { name: "about the user: project", lang: "en", want: 1, lines: ["Tell me about a project you are proud of."] },
   { name: "about the user: leaving", lang: "en", want: 1, lines: ["Why did you leave your last job?"] },
   { name: "about the user: salary", lang: "en", want: 1, lines: ["What's your salary expectation?"] },
@@ -225,7 +225,8 @@ async function main() {
   console.log(`\nTOTAL: ${total.right} of ${total.runs} runs right; ${total.missed} with a question left unanswered, ${total.extra} with an extra answer; ${total.calls} AI calls, ${total.tokens} tokens`)
 }
 
-main().catch((e) => {
+// Bundled into other scripts (export-sim-scenarios.ts), it only exports its scenarios: it runs from a bundle named after it.
+if (/autoanswer-sim/.test(process.argv[1] ?? "")) main().catch((e) => {
   console.error(e)
   process.exit(1)
 })

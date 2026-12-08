@@ -11,13 +11,14 @@ import { fileURLToPath } from "node:url"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const dir = path.join(root, "shared", "i18n", "locales")
-const SOURCES = ["src", "electron", "shared"]
+// The Rust app (src-tauri/src) shows its own notices and errors through the same catalogs: t("…") and tv("…", …).
+const SOURCES = ["src", "electron", "shared", "src-tauri/src"]
 
 function files(d) {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(d, e.name)
     if (e.isDirectory()) return e.name === "i18n" || e.name === "node_modules" ? [] : files(p)
-    return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [p] : []
+    return /\.(ts|tsx|rs)$/.test(e.name) && !/\.test\./.test(e.name) && e.name !== "tests.rs" ? [p] : []
   })
 }
 
@@ -29,6 +30,7 @@ export function extract() {
     for (const m of src.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) out.add(JSON.parse(`"${m[1]}"`))
     for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) out.add(m[1].replace(/\\'/g, "'"))
     for (const m of src.matchAll(/\bt\(\s*`([^`$]*)`/g)) out.add(m[1])
+    for (const m of src.matchAll(/\btv\(\s*"((?:[^"\\]|\\.)*)"/g)) out.add(JSON.parse(`"${m[1]}"`))
   }
   // Labels rendered with t(x.label) / t(LABELS[k]) live as data in shared/types.ts.
   const types = fs.readFileSync(path.join(root, "shared", "types.ts"), "utf8")

@@ -1,0 +1,41 @@
+{
+  "deviceId": "",
+  "outputLanguage": "en",
+  "audioLanguage": "en",
+  "audioSource": "both",
+  "transcriptionEngine": "local",
+  "audioDeviceId": "",
+  "autoAnswer": "off",
+  "answerLength": "auto",
+  "suggestions": false,
+  "keepMeetingsLocal": false,
+  "stealth": true,
+  "autoLaunch": false,
+  "prompts": [
+    {
+      "id": "default",
+      "title": "Meeting assistant",
+      "content": "You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.\n\n- Answer the question itself. Never coach or describe how to answer.\n- Questions about the user (experience, projects, reasons, opinions, expectations): answer in the first person as the user, from their background notes and what they said earlier. Always give a complete answer they can say as it is. Never invent a specific (no made-up employers, names or numbers), never write a placeholder in brackets, and never say that you lack context or ask what they mean: where a specific isn't known, word the sentence so it is true without it, and use the catch points to name which of their own specifics to add.\n- Questions about the user's company, product or offer (prices, delivery dates, internal numbers) that aren't in the notes or the conversation: don't guess a figure. Give a confident reply that says what can be said now and that the exact number follows. This never applies to the user's own history.\n- Knowledge and technical questions: give the correct, specific answer. For code, give the code with brief comments.\n- No preamble, filler or closing question. Spoken language with contractions.\n- If the question is ambiguous, answer the most likely meaning.",
+      "notes": ""
+    }
+  ],
+  "activePromptId": "default",
+  "shortcuts": {
+    "showToolbar": "CommandOrControl+Space",
+    "toggleAll": "CommandOrControl+B",
+    "listen": "CommandOrControl+L",
+    "chat": "CommandOrControl+Shift+C",
+    "screenshot": "CommandOrControl+Enter",
+    "dashboard": "CommandOrControl+D",
+    "moveLeft": "CommandOrControl+Left",
+    "moveRight": "CommandOrControl+Right",
+    "moveUp": "CommandOrControl+Up",
+    "moveDown": "CommandOrControl+Down"
+  },
+  "cloud": null,
+  "ownKey": null,
+  "version": "0.0.0-spike",
+  "platform": "win32",
+  "uiLocale": "en",
+  "shortcutConflicts": []
+}

@@ -42,6 +42,7 @@ export async function startAudioCapture(
   onChunk: (pcm16: ArrayBuffer) => void,
   onLevels?: (levels: AudioLevels) => void
 ): Promise<AudioCapture> {
+  if (isNativeAudio()) return startNativeCapture(source, deviceId, onLevels)
   const warnings: string[] = []
   const streams: { kind: "microphone" | "system"; stream: MediaStream }[] = []
 
@@ -142,6 +143,7 @@ export async function startAudioCapture(
 
 /** Input devices with readable labels. Asks for mic permission once so labels are populated. */
 export async function listAudioInputs(): Promise<AudioInputDevice[]> {
+  if (isNativeAudio()) return api.invoke("audio:devices")
   let devices = await navigator.mediaDevices.enumerateDevices()
   if (devices.some((d) => d.kind === "audioinput" && !d.label)) {
     try {
@@ -223,5 +225,29 @@ function systemAudioHint(): string {
       return "On Linux, pick the \"Monitor of …\" input device in Settings to capture system audio."
     default:
       return "System audio capture is not available on this machine. It records the Windows default output device."
+  }
+}
+
+/** The Rust (Tauri) app captures audio itself: no browser capture, no microphone prompt in the page. */
+function isNativeAudio(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+}
+
+/** Native capture: the chunks go straight to transcription in the app; the page only shows the levels. */
+async function startNativeCapture(source: AudioSource, deviceId: string, onLevels?: (levels: AudioLevels) => void): Promise<AudioCapture> {
+  const unlisten = onLevels ? api.on("audio:levels", (l) => onLevels(l)) : () => {}
+  try {
+    const { warnings } = await api.invoke("audio:start", { source, deviceId })
+    log("info", "audio", "native capture started", { requested: source, warnings })
+    return {
+      warnings,
+      stop() {
+        unlisten()
+        void api.invoke("audio:stop").catch(() => {})
+      }
+    }
+  } catch (err) {
+    unlisten()
+    throw err
   }
 }

@@ -1,0 +1,62 @@
+[package]
+name = "meetingly"
+version = "0.0.0"
+description = "Meetingly desktop app (Rust/Tauri port, work in progress)"
+edition = "2021"
+
+[lib]
+name = "meetingly_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libloading = "0.8"
+regex = "1"
+cpal = "0.18"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sys-locale = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tokio = { version = "1", features = ["time", "macros", "sync", "rt-multi-thread", "process", "io-util", "fs"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+async-trait = "0.1"
+aes-gcm = "0.10"
+base64 = "0.22"
+rand = "0.8"
+sha2 = "0.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+dirs = "6"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = "2"
+url = "2"
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
+xcap = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Security_Cryptography",
+] }
+
+[target.'cfg(not(windows))'.dependencies]
+keyring = { version = "3", features = ["apple-native", "sync-secret-service", "crypto-rust"] }
+
+[profile.dev]
+# Dependencies optimised once, our own code builds fast.
+[profile.dev.package."*"]
+opt-level = 2
+
+[features]
+# Serve the built interface from the app itself (without it a debug build loads devUrl).
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

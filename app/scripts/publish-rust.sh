@@ -48,6 +48,10 @@ add() { # add <platform key> <file> <published name>
 [ -n "$LINUX_DEB" ] && cp "$LINUX_DEB" "$OUT/Meetingly-$VERSION-amd64.deb"
 
 node -e 'console.log(JSON.stringify({version:process.argv[1],notes:"Meetingly "+process.argv[1],pub_date:new Date().toISOString(),platforms:JSON.parse(process.argv[2])},null,2))' "$VERSION" "$PLATFORMS" > "$OUT/latest.json"
+# bridge.json: what the last Electron version (1.3.5, electron/move-to-rust.ts) installs on Windows, with its sha512.
+[ -n "$WIN_EXE" ] && node -e 'const fs=require("fs"),c=require("crypto");const f=process.argv[1];const b=fs.readFileSync(f);console.log(JSON.stringify({version:process.argv[2],windows:{url:"https://meetinglyai.com/download/rust/Meetingly-Setup-"+process.argv[2]+".exe",sha512:c.createHash("sha512").update(b).digest("base64"),size:b.length}},null,2))' "$(cygpath -w "$OUT/Meetingly-Setup-$VERSION.exe" 2>/dev/null || echo "$OUT/Meetingly-Setup-$VERSION.exe")" "$VERSION" > "$OUT/bridge.json"
+# Mac zips (made with ditto on macOS): what the Electron app's Mac updater installs.
+for z in $(find "$STAGE" -path "$STAGE/out" -prune -o -type f -name "Meetingly-*-arm64.zip" -print -o -type f -name "Meetingly-*-x64.zip" -print); do cp "$z" "$OUT/$(basename "$z")"; done
 ls -la "$OUT"
 tar czf - -C "$OUT" . | ssh "$HOST" "mkdir -p /var/www/meetingly/download/rust && tar xzf - -C /var/www/meetingly/download/rust && chmod -R a+rX /var/www/meetingly/download/rust"
 rm -rf "$STAGE"

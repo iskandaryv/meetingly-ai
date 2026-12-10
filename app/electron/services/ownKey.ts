@@ -74,8 +74,11 @@ export class OwnKeyService {
       signal: AbortSignal.timeout(15_000)
     })
     if (!res.ok) throw describeOwnKeyError({ status: res.status, message: await res.text().catch(() => "") }, { baseUrl: base, model: "" })
-    const body = (await res.json()) as { data?: { id?: unknown }[] }
+    const body = (await res.json()) as { data?: { id?: unknown; type?: unknown }[] }
+    // AI/ML API lists every model it serves (images, video, speech…) and names the endpoint in `type`.
+    const chatOnly = hostOf(base) === "api.aimlapi.com"
     return (body.data ?? [])
+      .filter((m) => !chatOnly || m.type === "openai/chat-completions")
       .map((m) => m.id)
       .filter((id): id is string => typeof id === "string")
       .sort()

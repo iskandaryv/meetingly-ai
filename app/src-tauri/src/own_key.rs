@@ -41,6 +41,15 @@ pub fn describe_own_key_error(status: Option<u16>, raw: &str, base_url: &str, mo
     LlmError { status, message, own_key: true, ..Default::default() }
 }
 
+/// The model ids of a /models answer, sorted. AI/ML API lists every model it serves (images, video, speech…)
+/// and names the endpoint in `type`; only its chat models answer here.
+pub fn model_ids(body: &Value, base_url: &str) -> Vec<String> {
+    let chat_only = host_of(base_url) == "api.aimlapi.com";
+    let mut ids: Vec<String> = body["data"].as_array().map(|a| a.iter().filter(|m| !chat_only || m["type"] == "openai/chat-completions").filter_map(|m| m["id"].as_str().map(String::from)).collect()).unwrap_or_default();
+    ids.sort();
+    ids
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnKeyInput {
@@ -86,9 +95,7 @@ impl OwnKeyService {
             return Err(describe_own_key_error(Some(status), &text, &base, "").message);
         }
         let body: Value = res.json().await.map_err(|e| e.to_string())?;
-        let mut ids: Vec<String> = body["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str().map(String::from)).collect()).unwrap_or_default();
-        ids.sort();
-        Ok(ids)
+        Ok(model_ids(&body, &base))
     }
 
     /// Checks the address, key and model with a one-word request, then saves them.
@@ -155,5 +162,16 @@ mod tests {
         let e = describe_own_key_error(Some(404), "nope", "https://openrouter.ai/api/v1", "x/y");
         assert_eq!(e.message, "openrouter.ai answered 404: check the API address and the model name (x/y).");
         assert!(e.own_key);
+    }
+
+    #[test]
+    fn aimlapi_lists_only_chat_models_and_others_keep_theirs() {
+        let body = json!({ "data": [
+            { "id": "openai/gpt-4o-mini", "type": "openai/chat-completions" },
+            { "id": "flux/schnell", "type": "openai/image-generations" },
+            { "id": "google/gemini-flash", "type": "openai/chat-completions" },
+        ] });
+        assert_eq!(model_ids(&body, "https://api.aimlapi.com/v1"), ["google/gemini-flash", "openai/gpt-4o-mini"]);
+        assert_eq!(model_ids(&body, "https://openrouter.ai/api/v1").len(), 3);
     }
 }

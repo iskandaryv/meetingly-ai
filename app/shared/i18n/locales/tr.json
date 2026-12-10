@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(boş yanıt)",
  "(no description)": "(açıklama yok)",
+ "AI/ML API": "AI/ML API",
  "API address": "API adresi",
  "API key": "API anahtarı",
  "Account service unavailable (HTTP {status})": "Hesap hizmeti kullanılamıyor (HTTP {status})",

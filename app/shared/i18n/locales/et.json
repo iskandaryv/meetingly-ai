@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(tühi vastus)",
  "(no description)": "(kirjeldus puudub)",
+ "AI/ML API": "AI/ML API",
  "API address": "API aadress",
  "API key": "API võti",
  "Account service unavailable (HTTP {status})": "Kontoteenus pole saadaval (HTTP {status})",

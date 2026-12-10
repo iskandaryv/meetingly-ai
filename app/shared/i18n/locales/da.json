@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(tomt svar)",
  "(no description)": "(ingen beskrivelse)",
+ "AI/ML API": "AI/ML API",
  "API address": "API-adresse",
  "API key": "API-nøgle",
  "Account service unavailable (HTTP {status})": "Kontotjenesten er ikke tilgængelig (HTTP {status})",

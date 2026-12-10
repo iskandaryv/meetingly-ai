@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(răspuns gol)",
  "(no description)": "(fără descriere)",
+ "AI/ML API": "AI/ML API",
  "API address": "Adresă API",
  "API key": "Cheie API",
  "Account service unavailable (HTTP {status})": "Serviciul de conturi este indisponibil (HTTP {status})",

@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(trả lời trống)",
  "(no description)": "(không có mô tả)",
+ "AI/ML API": "AI/ML API",
  "API address": "Địa chỉ API",
  "API key": "Khóa API",
  "Account service unavailable (HTTP {status})": "Dịch vụ tài khoản không khả dụng (HTTP {status})",

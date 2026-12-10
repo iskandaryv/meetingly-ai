@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(prázdna odpoveď)",
  "(no description)": "(bez popisu)",
+ "AI/ML API": "AI/ML API",
  "API address": "Adresa API",
  "API key": "Kľúč API",
  "Account service unavailable (HTTP {status})": "Služba účtu nie je dostupná (HTTP {status})",

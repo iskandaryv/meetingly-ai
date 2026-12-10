@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(leeg antwoord)",
  "(no description)": "(geen beschrijving)",
+ "AI/ML API": "AI/ML API",
  "API address": "API-adres",
  "API key": "API-sleutel",
  "Account service unavailable (HTTP {status})": "Accountservice niet beschikbaar (HTTP {status})",

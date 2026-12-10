@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(üres válasz)",
  "(no description)": "(nincs leírás)",
+ "AI/ML API": "AI/ML API",
  "API address": "API-cím",
  "API key": "API-kulcs",
  "Account service unavailable (HTTP {status})": "A fiókszolgáltatás nem érhető el (HTTP {status})",

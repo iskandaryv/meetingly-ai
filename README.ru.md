@@ -78,6 +78,7 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | с platform.openai.com |
 | OpenRouter | `https://openrouter.ai/api/v1` | с openrouter.ai |
+| AI/ML API | `https://api.aimlapi.com/v1` | с aimlapi.com |
 | Ollama (полностью локально) | `http://localhost:11434/v1` | нет |
 | Любой OpenAI-совместимый вариант (LM Studio, vLLM, LiteLLM…) | его адрес `/v1` | если нужен |
 

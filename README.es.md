@@ -78,6 +78,7 @@ Paga con tarjeta, o con SBP o cripto, en la [página de planes](https://account.
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | de platform.openai.com |
 | OpenRouter | `https://openrouter.ai/api/v1` | de openrouter.ai |
+| AI/ML API | `https://api.aimlapi.com/v1` | de aimlapi.com |
 | Ollama (totalmente local) | `http://localhost:11434/v1` | ninguna |
 | Cualquier cosa compatible con OpenAI (LM Studio, vLLM, LiteLLM…) | su dirección `/v1` | si necesita una |
 

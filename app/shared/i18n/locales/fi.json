@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(tyhjä vastaus)",
  "(no description)": "(ei kuvausta)",
+ "AI/ML API": "AI/ML API",
  "API address": "API-osoite",
  "API key": "API-avain",
  "Account service unavailable (HTTP {status})": "Tilipalvelu ei ole käytettävissä (HTTP {status})",

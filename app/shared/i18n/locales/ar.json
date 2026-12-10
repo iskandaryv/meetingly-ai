@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(رد فارغ)",
  "(no description)": "(لا يوجد وصف)",
+ "AI/ML API": "AI/ML API",
  "API address": "عنوان API",
  "API key": "مفتاح API",
  "Account service unavailable (HTTP {status})": "خدمة الحساب غير متاحة (HTTP {status})",

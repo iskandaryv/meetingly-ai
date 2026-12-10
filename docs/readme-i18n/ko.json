@@ -81,6 +81,7 @@
  "| Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |": "| 오픈 소스 | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |",
  "| OpenAI | `https://api.openai.com/v1` | from platform.openai.com |": "| OpenAI | `https://api.openai.com/v1` | platform.openai.com에서 |",
  "| OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |": "| OpenRouter | `https://openrouter.ai/api/v1` | openrouter.ai에서 |",
+ "| AI/ML API | `https://api.aimlapi.com/v1` | from aimlapi.com |": "| AI/ML API | `https://api.aimlapi.com/v1` | aimlapi.com에서 |",
  "| Price | $0 | $9.99 / month | $19.99 / month |": "| 가격 | $0 | $9.99 / 월 | $19.99 / 월 |",
  "| Price | **Free**, Lite $9.99, Pro $19.99 / month | Free plan, Pro $19.99 / month | Free with your own keys, Pro from $15 / month, $120 lifetime | $299 / month or $799 lifetime | Pro from $25 / month | $54.99 / month, or $39.99 / month billed every 3 months | €129.90 / month, or credits |": "| 가격 | **무료**, Lite 월 $9.99, Pro 월 $19.99 | 무료 플랜, Pro 월 $19.99 | 자체 키 사용 시 무료, Pro 월 $15부터, 평생 이용권 $120 | 월 $299 또는 평생 이용권 $799 | Pro 월 $25부터 | 월 $54.99 또는 3개월마다 청구 시 월 $39.99 | 월 €129.90 또는 크레딧 |",
  "| Provider | API address | Key |": "| 제공업체 | API 주소 | 키 |",

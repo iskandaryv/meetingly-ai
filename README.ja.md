@@ -78,6 +78,7 @@ Meetinglyは、Windows、macOS、Linuxで利用できる、採用面接やライ
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | platform.openai.com から |
 | OpenRouter | `https://openrouter.ai/api/v1` | openrouter.ai から |
+| AI/ML API | `https://api.aimlapi.com/v1` | aimlapi.com から |
 | Ollama（完全ローカル） | `http://localhost:11434/v1` | なし |
 | OpenAI 互換のもの（LM Studio、vLLM、LiteLLM…） | その `/v1` アドレス | 必要な場合 |
 

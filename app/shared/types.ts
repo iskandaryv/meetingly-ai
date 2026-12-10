@@ -231,6 +231,7 @@ export interface OwnKeyInput {
 export const OWN_KEY_PRESETS = [
   { label: "OpenAI", baseUrl: "https://api.openai.com/v1" },
   { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1" },
+  { label: "AI/ML API", baseUrl: "https://api.aimlapi.com/v1" },
   { label: "Ollama", baseUrl: "http://localhost:11434/v1" }
 ] as const
 

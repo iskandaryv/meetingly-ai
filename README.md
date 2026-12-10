@@ -78,6 +78,7 @@ Pay by card, or with SBP or crypto, on the [plan page](https://account.meetingly
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | from platform.openai.com |
 | OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |
+| AI/ML API | `https://api.aimlapi.com/v1` | from aimlapi.com |
 | Ollama (fully local) | `http://localhost:11434/v1` | none |
 | Anything OpenAI-compatible (LM Studio, vLLM, LiteLLM…) | its `/v1` address | if it needs one |
 

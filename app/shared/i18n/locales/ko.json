@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(빈 답변)",
  "(no description)": "(설명 없음)",
+ "AI/ML API": "AI/ML API",
  "API address": "API 주소",
  "API key": "API 키",
  "Account service unavailable (HTTP {status})": "계정 서비스를 사용할 수 없습니다(HTTP {status})",

@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(пустой ответ)",
  "(no description)": "(без описания)",
+ "AI/ML API": "AI/ML API",
  "API address": "Адрес API",
  "API key": "Ключ API",
  "Account service unavailable (HTTP {status})": "Сервис аккаунта недоступен (HTTP {status})",

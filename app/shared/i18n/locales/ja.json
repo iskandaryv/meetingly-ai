@@ -1,6 +1,7 @@
 {
  "(empty reply)": "（空の返信）",
  "(no description)": "（説明なし）",
+ "AI/ML API": "AI/ML API",
  "API address": "APIアドレス",
  "API key": "APIキー",
  "Account service unavailable (HTTP {status})": "アカウントサービスを利用できません（HTTP {status}）",

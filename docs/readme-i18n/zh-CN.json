@@ -81,6 +81,7 @@
  "| Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |": "| 开源 | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |",
  "| OpenAI | `https://api.openai.com/v1` | from platform.openai.com |": "| OpenAI | `https://api.openai.com/v1` | 来自 platform.openai.com |",
  "| OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |": "| OpenRouter | `https://openrouter.ai/api/v1` | 来自 openrouter.ai |",
+ "| AI/ML API | `https://api.aimlapi.com/v1` | from aimlapi.com |": "| AI/ML API | `https://api.aimlapi.com/v1` | 来自 aimlapi.com |",
  "| Price | $0 | $9.99 / month | $19.99 / month |": "| 价格 | $0 | $9.99 / 月 | $19.99 / 月 |",
  "| Price | **Free**, Lite $9.99, Pro $19.99 / month | Free plan, Pro $19.99 / month | Free with your own keys, Pro from $15 / month, $120 lifetime | $299 / month or $799 lifetime | Pro from $25 / month | $54.99 / month, or $39.99 / month billed every 3 months | €129.90 / month, or credits |": "| 价格 | **免费**，Lite $9.99，Pro $19.99 / 月 | 免费方案，Pro $19.99 / 月 | 使用自己的密钥免费，Pro $15 / 月起，终身版 $120 | $299 / 月或终身版 $799 | Pro $25 / 月起 | $54.99 / 月，或每 3 个月结算一次，$39.99 / 月 | €129.90 / 月，或使用点数 |",
  "| Provider | API address | Key |": "| 提供商 | API 地址 | 密钥 |",

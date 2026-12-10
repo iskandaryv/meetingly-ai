@@ -78,6 +78,7 @@ Meetingly 是一款免费、开源的 AI 助手，适用于 Windows、macOS 和 
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | 来自 platform.openai.com |
 | OpenRouter | `https://openrouter.ai/api/v1` | 来自 openrouter.ai |
+| AI/ML API | `https://api.aimlapi.com/v1` | 来自 aimlapi.com |
 | Ollama（完全本地） | `http://localhost:11434/v1` | 无 |
 | 任何兼容 OpenAI 的服务（LM Studio、vLLM、LiteLLM…） | 它的 `/v1` 地址 | 如果需要的话 |
 

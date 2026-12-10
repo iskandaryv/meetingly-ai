@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(tomt svar)",
  "(no description)": "(ingen beskrivning)",
+ "AI/ML API": "AI/ML API",
  "API address": "API-adress",
  "API key": "API-nyckel",
  "Account service unavailable (HTTP {status})": "Kontotjänsten är inte tillgänglig (HTTP {status})",

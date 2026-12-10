@@ -78,6 +78,7 @@ Meetingly는 Windows, macOS, Linux에서 취업 면접과 실시간 회의를 �
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | platform.openai.com에서 |
 | OpenRouter | `https://openrouter.ai/api/v1` | openrouter.ai에서 |
+| AI/ML API | `https://api.aimlapi.com/v1` | aimlapi.com에서 |
 | Ollama (완전 로컬) | `http://localhost:11434/v1` | 없음 |
 | OpenAI 호환 항목(LM Studio, vLLM, LiteLLM…) | 해당 `/v1` 주소 | 필요한 경우 |
 

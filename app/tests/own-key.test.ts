@@ -8,6 +8,8 @@ import { Llm, describeRelayError } from "../electron/services/llm"
 import { OwnKeyService, describeOwnKeyError, normalizeBaseUrl, reasoningFor, type SecretBox } from "../electron/services/ownKey"
 import { PlanService } from "../electron/services/plan"
 import { SettingsStore } from "../electron/services/settings"
+import { OWN_KEY_PRESETS } from "../shared/types"
+import sharedJson from "../src-tauri/generated/shared.json"
 
 const dirs: string[] = []
 function store(): SettingsStore {
@@ -129,6 +131,73 @@ describe("OwnKeyService", () => {
     const service = new OwnKeyService({ settings: store(), box })
     await expect(service.save({ baseUrl: "api.openai.com", key: "k", model: "m" })).rejects.toThrow(/https/)
     await expect(service.save({ baseUrl: base, key: "k", model: " " })).rejects.toThrow()
+  })
+})
+
+describe("AI/ML API preset", () => {
+  const preset = () => OWN_KEY_PRESETS.find((p) => p.label === "AI/ML API")
+  const catalog = {
+    data: [
+      { id: "openai/gpt-4o-mini", type: "openai/chat-completions" },
+      { id: "flux/schnell", type: "openai/image-generations" },
+      { id: "claude-sonnet", type: "anthropic/messages" },
+      { id: "google/gemini-flash", type: "openai/chat-completions" }
+    ]
+  }
+  const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
+
+  it("sits next to OpenRouter and ships to the Rust app too", () => {
+    expect(preset()?.baseUrl).toBe("https://api.aimlapi.com/v1")
+    const labels = OWN_KEY_PRESETS.map((p) => p.label)
+    expect(labels.indexOf("AI/ML API")).toBe(labels.indexOf("OpenRouter") + 1)
+    // OpenAI stays the first choice in the form.
+    expect(labels[0]).toBe("OpenAI")
+    expect(sharedJson.ownKeyPresets).toEqual(OWN_KEY_PRESETS)
+  })
+
+  it("lists only chat models, from api.aimlapi.com, with the key", async () => {
+    const calls: { url: string; auth: string | undefined }[] = []
+    const fetch = (async (url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), auth: (init?.headers as Record<string, string>)?.Authorization })
+      return json(catalog)
+    }) as unknown as typeof globalThis.fetch
+    const service = new OwnKeyService({ settings: store(), box, fetch })
+    expect(await service.models({ baseUrl: preset()!.baseUrl, key: "sk-aiml" })).toEqual(["google/gemini-flash", "openai/gpt-4o-mini"])
+    expect(calls).toEqual([{ url: "https://api.aimlapi.com/v1/models", auth: "Bearer sk-aiml" }])
+    // Any other endpoint keeps its whole list, as before.
+    expect(await service.models({ baseUrl: "https://example.com/v1", key: "" })).toHaveLength(4)
+  })
+
+  it("does not carry the key to another host when the models request is redirected", async () => {
+    const other: Seen[] = []
+    const foreign = http.createServer((req, res) => {
+      other.push({ path: req.url ?? "", auth: req.headers.authorization, headers: req.headers, body: {} })
+      res.writeHead(200, { "Content-Type": "application/json" })
+      res.end(JSON.stringify(catalog))
+    })
+    await new Promise<void>((resolve) => foreign.listen(0, "127.0.0.1", resolve))
+    // Stands in for api.aimlapi.com, answering with a redirect to another origin.
+    const redirecting = http.createServer((req, res) => {
+      res.writeHead(302, { Location: `http://localhost:${(foreign.address() as AddressInfo).port}${req.url}` })
+      res.end()
+    })
+    await new Promise<void>((resolve) => redirecting.listen(0, "127.0.0.1", resolve))
+    const sent: string[] = []
+    const fetch = (async (url: string, init?: RequestInit) => {
+      sent.push(String(url))
+      const local = String(url).replace("https://api.aimlapi.com", `http://127.0.0.1:${(redirecting.address() as AddressInfo).port}`)
+      return globalThis.fetch(local, init)
+    }) as unknown as typeof globalThis.fetch
+    try {
+      const service = new OwnKeyService({ settings: store(), box, fetch })
+      expect(await service.models({ baseUrl: preset()!.baseUrl, key: "sk-aiml" })).toEqual(["google/gemini-flash", "openai/gpt-4o-mini"])
+      expect(sent).toEqual(["https://api.aimlapi.com/v1/models"])
+      expect(other).toHaveLength(1)
+      expect(other[0].auth).toBeUndefined()
+    } finally {
+      foreign.close()
+      redirecting.close()
+    }
   })
 })
 

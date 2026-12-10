@@ -1,6 +1,7 @@
 {
  "(empty reply)": "（空回复）",
  "(no description)": "（无描述）",
+ "AI/ML API": "AI/ML API",
  "API address": "API 地址",
  "API key": "API 密钥",
  "Account service unavailable (HTTP {status})": "账户服务不可用 (HTTP {status})",

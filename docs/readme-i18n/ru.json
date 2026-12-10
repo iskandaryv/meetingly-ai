@@ -81,6 +81,7 @@
  "| Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |": "| Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |",
  "| OpenAI | `https://api.openai.com/v1` | from platform.openai.com |": "| OpenAI | `https://api.openai.com/v1` | с platform.openai.com |",
  "| OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |": "| OpenRouter | `https://openrouter.ai/api/v1` | с openrouter.ai |",
+ "| AI/ML API | `https://api.aimlapi.com/v1` | from aimlapi.com |": "| AI/ML API | `https://api.aimlapi.com/v1` | с aimlapi.com |",
  "| Price | $0 | $9.99 / month | $19.99 / month |": "| Цена | $0 | $9.99 / месяц | $19.99 / месяц |",
  "| Price | **Free**, Lite $9.99, Pro $19.99 / month | Free plan, Pro $19.99 / month | Free with your own keys, Pro from $15 / month, $120 lifetime | $299 / month or $799 lifetime | Pro from $25 / month | $54.99 / month, or $39.99 / month billed every 3 months | €129.90 / month, or credits |": "| Цена | **Бесплатно**, Lite $9.99, Pro $19.99 / месяц | Бесплатный тариф, Pro $19.99 / месяц | Бесплатно со своими ключами, Pro от $15 / месяц, $120 навсегда | $299 / месяц или $799 навсегда | Pro от $25 / месяц | $54.99 / месяц или $39.99 / месяц при оплате каждые 3 месяца | €129.90 / месяц или кредиты |",
  "| Provider | API address | Key |": "| Провайдер | API-адрес | Ключ |",

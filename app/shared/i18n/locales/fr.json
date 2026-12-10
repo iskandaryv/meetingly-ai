@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(réponse vide)",
  "(no description)": "(aucune description)",
+ "AI/ML API": "AI/ML API",
  "API address": "Adresse de l’API",
  "API key": "Clé API",
  "Account service unavailable (HTTP {status})": "Service de compte indisponible (HTTP {status})",

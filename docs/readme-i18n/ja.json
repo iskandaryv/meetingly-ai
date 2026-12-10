@@ -81,6 +81,7 @@
  "| Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |": "| オープンソース | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |",
  "| OpenAI | `https://api.openai.com/v1` | from platform.openai.com |": "| OpenAI | `https://api.openai.com/v1` | platform.openai.com から |",
  "| OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |": "| OpenRouter | `https://openrouter.ai/api/v1` | openrouter.ai から |",
+ "| AI/ML API | `https://api.aimlapi.com/v1` | from aimlapi.com |": "| AI/ML API | `https://api.aimlapi.com/v1` | aimlapi.com から |",
  "| Price | $0 | $9.99 / month | $19.99 / month |": "| 料金 | $0 | 月額$9.99 | 月額$19.99 |",
  "| Price | **Free**, Lite $9.99, Pro $19.99 / month | Free plan, Pro $19.99 / month | Free with your own keys, Pro from $15 / month, $120 lifetime | $299 / month or $799 lifetime | Pro from $25 / month | $54.99 / month, or $39.99 / month billed every 3 months | €129.90 / month, or credits |": "| 料金 | **無料**、Lite 月額$9.99、Pro 月額$19.99 | 無料プラン、Pro 月額$19.99 | 独自キーなら無料、Pro 月額$15～、買い切り$120 | 月額$299または買い切り$799 | Pro 月額$25～ | 月額$54.99、または3か月ごとの請求で月額$39.99 | 月額€129.90、またはクレジット制 |",
  "| Provider | API address | Key |": "| プロバイダー | API アドレス | キー |",

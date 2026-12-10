@@ -1,6 +1,7 @@
 {
  "(empty reply)": "(празен отговор)",
  "(no description)": "(няма описание)",
+ "AI/ML API": "AI/ML API",
  "API address": "API адрес",
  "API key": "API ключ",
  "Account service unavailable (HTTP {status})": "Услугата за акаунти е недостъпна (HTTP {status})",

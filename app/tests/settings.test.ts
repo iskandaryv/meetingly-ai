@@ -23,6 +23,15 @@ describe("SettingsStore", () => {
     expect(new SettingsStore(file).get().keepMeetingsLocal).toBe(true)
   })
 
+  it("keeps the arrow cursor off for new and existing settings, and persists opt-in", () => {
+    const file = tmpFile()
+    expect(new SettingsStore(file).get().arrowCursor).toBe(false)
+    fs.writeFileSync(file, JSON.stringify({ outputLanguage: "en", arrowCursor: "yes" }))
+    expect(new SettingsStore(file).get().arrowCursor).toBe(false)
+    new SettingsStore(file).update({ arrowCursor: true })
+    expect(new SettingsStore(file).get().arrowCursor).toBe(true)
+  })
+
   it("transcribes the system language on a new install, and keeps a saved choice", () => {
     const file = tmpFile()
     const meta = { version: "1.2.9", platform: "win32", locale: "ru-RU" }

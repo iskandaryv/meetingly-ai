@@ -52,8 +52,8 @@ struct State {
     panel_extra: f64,
     drag_origin: Option<(f64, f64)>,
     quitting: bool,
-    /// Windows whose page hasn't loaded yet, and whether a reveal waits for it (Electron's ready-to-show).
-    loading: std::collections::HashMap<String, bool>,
+    /// Windows whose page hasn't loaded yet, and the reveal waiting for it, if any: Some(background) (Electron's ready-to-show).
+    loading: std::collections::HashMap<String, Option<bool>>,
 }
 
 pub struct WindowManager {
@@ -186,7 +186,7 @@ impl WindowManager {
         let sp = spec("main");
         let a = self.work_area();
         match self.create("main", ((a.0 + (a.2 - sp.width) / 2.0).round(), a.1 + MAIN_TOP_MARGIN)) {
-            Ok(_) => self.reveal("main"),
+            Ok(_) => self.reveal("main", false),
             Err(e) => crate::error!("windows", "creating the toolbar failed: {e}"),
         }
     }
@@ -218,12 +218,12 @@ impl WindowManager {
                 crate::error!("windows", "creating {kind} failed: {e}");
             }
         }
-        self.reveal(kind);
+        self.reveal(kind, background);
     }
 
     pub fn hide(&self, kind: &str) {
         if let Some(w) = self.get(kind) {
-            let _ = w.hide();
+            hide_window(&w);
         }
         if kind != "main" {
             self.layout_children();
@@ -254,7 +254,7 @@ impl WindowManager {
         self.state.lock().unwrap().restore_set = Some(visible);
         for k in KINDS {
             if let Some(w) = self.get(k) {
-                let _ = w.hide();
+                hide_window(&w);
             }
         }
         self.emit_state();
@@ -327,24 +327,30 @@ impl WindowManager {
         }
     }
 
-    /// Hides every window for a screen capture when they are not protected; returns how to bring them back.
-    pub fn hide_for_capture(&self) -> Vec<String> {
+    /// Hides every window for a screen capture when they are not protected; returns how to bring them back:
+    /// each window that was visible, and whether it had focus.
+    pub fn hide_for_capture(&self) -> Vec<(String, bool)> {
         if self.state.lock().unwrap().stealth {
             return vec![];
         }
-        let visible: Vec<String> = KINDS.iter().filter(|k| self.is_visible(k)).map(|k| k.to_string()).collect();
-        for k in &visible {
+        let visible: Vec<(String, bool)> = KINDS
+            .iter()
+            .filter(|k| self.is_visible(k))
+            .map(|k| (k.to_string(), self.get(k).and_then(|w| w.is_focused().ok()).unwrap_or(false)))
+            .collect();
+        for (k, _) in &visible {
             if let Some(w) = self.get(k) {
-                let _ = w.hide();
+                hide_window(&w);
             }
         }
         visible
     }
 
-    pub fn restore_after_capture(&self, visible: Vec<String>) {
-        for k in visible {
+    /// Only the window that had focus gets it back: a capture started from the hover must leave the meeting app focused.
+    pub fn restore_after_capture(&self, visible: Vec<(String, bool)>) {
+        for (k, focused) in visible {
             if let Some(w) = self.get(&k) {
-                let _ = w.show();
+                show_window(&w, !focused);
             }
         }
     }
@@ -395,7 +401,7 @@ impl WindowManager {
             .on_navigation(|url| is_app_url(url))
             .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
             .build()?;
-        self.state.lock().unwrap().loading.insert(kind.to_string(), false);
+        self.state.lock().unwrap().loading.insert(kind.to_string(), None);
         if kind == "main" {
             let app = self.app.clone();
             w.on_window_event(move |e| match e {
@@ -420,19 +426,23 @@ impl WindowManager {
     /// The window's page asked for something: it has loaded. A reveal that waited for it happens now.
     pub fn page_loaded(&self, kind: &str) {
         let waiting = self.state.lock().unwrap().loading.remove(kind);
-        if waiting == Some(true) {
-            self.reveal(kind);
+        if let Some(Some(background)) = waiting {
+            self.reveal(kind, background);
         }
     }
 
-    fn reveal(&self, kind: &str) {
+    /// A background reveal shows the window without taking focus (a hover capture leaves the meeting app focused).
+    fn reveal(&self, kind: &str, background: bool) {
         // Shown once its page has loaded (as Electron's ready-to-show): shown earlier, a new window could end up
         // hidden again by its own creation finishing after the show. At most 3 s of waiting.
         {
             let mut st = self.state.lock().unwrap();
             if let Some(waiting) = st.loading.get_mut(kind) {
-                if !*waiting {
-                    *waiting = true;
+                if let Some(bg) = waiting {
+                    // Two reveals wait for the same page: an explicit one wins, so the window still gets focus.
+                    *bg &= background;
+                } else {
+                    *waiting = Some(background);
                     let app = self.app.clone();
                     let k = kind.to_string();
                     std::thread::spawn(move || {
@@ -450,9 +460,10 @@ impl WindowManager {
             let (x, y) = self.position_for(kind);
             let _ = w.set_position(LogicalPosition::new(x, y));
         }
-        let _ = w.show();
-        // The panel takes focus; the toolbar never does (it must not take the keyboard from the meeting app).
-        if kind != "main" {
+        show_window(&w, background);
+        // The panel takes focus unless shown in the background; the toolbar never does (it must not take the
+        // keyboard from the meeting app).
+        if kind != "main" && !background {
             let _ = w.set_focus();
         }
         if kind != "main" {
@@ -498,6 +509,53 @@ impl WindowManager {
 
     fn emit_state(&self) {
         self.events.emit("state", &self.state());
+    }
+}
+
+/// Shows a window; in the background it does not take focus.
+///
+/// Windows: tao's show() uses SW_SHOW once a window has been shown before, which activates it even with
+/// WS_EX_NOACTIVATE (tested), so a background show calls SW_SHOWNOACTIVATE itself. tao's VISIBLE flag then stays
+/// unset; hide_window() hides natively as well, so hiding never depends on that flag.
+/// macOS and Linux: show() makes the window key (makeKeyAndOrderFront) or presents it, so the window is made
+/// unfocusable for the show and focusable again right after; the calls run in order on the main thread.
+fn show_window(w: &WebviewWindow, background: bool) {
+    if !background {
+        let _ = w.show();
+        return;
+    }
+    #[cfg(windows)]
+    {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE}};
+        if let Ok(h) = w.hwnd() {
+            unsafe {
+                let _ = ShowWindow(HWND(h.0), SW_SHOWNOACTIVATE);
+            }
+            return;
+        }
+        let _ = w.show();
+    }
+    #[cfg(not(windows))]
+    show_without_focus(w);
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+fn show_without_focus(w: &WebviewWindow) {
+    let _ = w.set_focusable(false);
+    let _ = w.show();
+    let _ = w.set_focusable(true);
+}
+
+/// Hides a window. On Windows also natively: after a background show tao still thinks the window is hidden, and
+/// its hide() sends SW_HIDE only when its own flag changes.
+fn hide_window(w: &WebviewWindow) {
+    let _ = w.hide();
+    #[cfg(windows)]
+    if let Ok(h) = w.hwnd() {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{ShowWindow, SW_HIDE}};
+        unsafe {
+            let _ = ShowWindow(HWND(h.0), SW_HIDE);
+        }
     }
 }
 

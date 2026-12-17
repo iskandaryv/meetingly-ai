@@ -70,9 +70,9 @@ pub fn user_data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
 }
 
-const EDITABLE: [&str; 14] = [
+const EDITABLE: [&str; 15] = [
     "outputLanguage", "audioLanguage", "audioSource", "transcriptionEngine", "audioDeviceId", "autoAnswer", "answerLength", "suggestions",
-    "keepMeetingsLocal", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts",
+    "keepMeetingsLocal", "stealth", "autoLaunch", "hoverAnalyze", "prompts", "activePromptId", "shortcuts",
 ];
 
 /// Account identity and credentials only change through their own flows (port of ipc/guard.ts).
@@ -83,7 +83,7 @@ fn renderer_settings_patch(input: &Value) -> Result<Value, String> {
         if !EDITABLE.contains(&k.as_str()) {
             continue;
         }
-        if ["autoLaunch", "stealth", "suggestions", "keepMeetingsLocal"].contains(&k.as_str()) && !v.is_boolean() {
+        if ["autoLaunch", "stealth", "suggestions", "keepMeetingsLocal", "hoverAnalyze"].contains(&k.as_str()) && !v.is_boolean() {
             return Err(format!("Invalid {k}: expected a boolean"));
         }
         out.insert(k.clone(), v.clone());
@@ -590,7 +590,8 @@ impl App {
                 ok
             }
             "panel:show" => {
-                self.windows.show_panel(&s(0), false);
+                let background = arg(1).get("background").and_then(Value::as_bool).unwrap_or(false);
+                self.windows.show_panel(&s(0), background);
                 ok
             }
             "panel:toggle" => {
@@ -755,6 +756,8 @@ mod tests {
         let patch = renderer_settings_patch(&json!({ "answerLength": "short", "cloud": { "token": "x" }, "ownKey": {}, "deviceId": "abc" })).unwrap();
         assert_eq!(patch, json!({ "answerLength": "short" }));
         assert!(renderer_settings_patch(&json!({ "stealth": "yes" })).is_err());
+        assert_eq!(renderer_settings_patch(&json!({ "hoverAnalyze": true })).unwrap(), json!({ "hoverAnalyze": true }));
+        assert!(renderer_settings_patch(&json!({ "hoverAnalyze": "yes" })).is_err());
         assert!(renderer_settings_patch(&json!([1])).is_err());
     }
 }
